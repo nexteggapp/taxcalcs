@@ -145,8 +145,10 @@ func TestAlabamaHighIncomeSingle(t *testing.T) {
 
 	want(t, "Line 12 Federal tax deduction", f.GetFederalTaxDeduction(), money.USCents(25067_00))
 	want(t, "Line 16 Taxable income", f.GetTaxableIncome(), money.USCents(120933_00))
-	want(t, "Line 17 Income tax", f.GetIncomeTax(), money.USCents(6007_00))
+	// The worksheet for taxable income over $100,000 (booklet page 30):
+	// $4,958 + 5% of $20,933 = $6,004.65, so $6,005.
+	want(t, "Line 17 Income tax", f.GetIncomeTax(), money.USCents(6005_00))
 	want(t, "Line 27 Total payments", f.GetTotalPayments(), money.USCents(7000_00))
-	want(t, "Line 35 Refund", f.GetRefund(), money.USCents(993_00))
+	want(t, "Line 35 Refund", f.GetRefund(), money.USCents(995_00))
 	want(t, "Line 30 Amount owed", f.GetAmountOwed(), money.USCents(0))
 }
