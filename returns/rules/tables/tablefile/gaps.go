@@ -17,7 +17,8 @@ import (
 var gapsOut = flag.String("gaps_out", "", "write every mismatch found to this file, in the per-probe known_gaps form")
 
 // Gap is one probe at which the rules give a different figure from the
-// printed one, recorded while an issue about it is open.
+// printed one, recorded while an issue about it is open or where the form
+// allows the difference.
 type Gap struct {
 	// Table is the TSV's file name.
 	Table string
@@ -153,7 +154,7 @@ func parseRange(f []string) (RangeGap, error) {
 		}
 	}
 	if r.Issue == "" || r.Reason == "" {
-		return r, fmt.Errorf("a range gap needs an issue URL and a reason")
+		return r, fmt.Errorf("a range gap needs an issue URL, or the line that allows the difference, and a reason")
 	}
 	return r, nil
 }
