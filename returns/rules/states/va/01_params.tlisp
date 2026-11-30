@@ -38,6 +38,80 @@
    (StateBracket #usd"5000.00"  #usd"17000.00"      500)
    (StateBracket #usd"17000.00" #usd"9999999999.00" 575)])
 
+; The 2025 Tax Table, for taxable income below $98,356. Each row prints the
+; Tax Rate Schedule's tax on the row's middle, rounded to the dollar, but the
+; rows are not of fixed width. Each row is one dollar of tax up to $121 and
+; two dollars from there. The row printing a tax starts where the schedule,
+; continued from the band of the row below, reaches that tax less half a
+; step, rounded to the dollar: $3,050 for $62 ($61.50 at 3%), $5,017 for $121
+; ($120.50 at 3%, past the 3% band's top), $17,035 for $723 ($722 at 5.75%).
+; The table's last row, $98,321 to $98,356, is printed one dollar below where
+; that rule puts it, so it is taken as printed.
+(deffigure va-tax-table-ceiling-2025 Money 2025
+  :src va-tax-tax-table-2025 :at tax-table
+  #usd"98356.00")
+
+(deffigure va-tax-table-two-dollar-rows-2025 Money 2025
+  :src va-tax-tax-table-2025 :at tax-table
+  #usd"121.00")
+
+(deffigure va-tax-table-last-row-2025 (Slice TableRun) 2025
+  :src va-tax-tax-table-2025 :at tax-table
+  [(TableRun #usd"98321.00" #usd"35.00")])
+
+; The tax the table row before the one printing tax prints less: $1 up to
+; $121, $2 above.
+(def va-tax-table-step ((tax Money)) Money
+  :cite ((law "Va. Code" "58.1-322.03"))
+  (if (<= tax va-tax-table-two-dollar-rows-2025) #usd"1.00" #usd"2.00"))
+
+; The tax the next row prints.
+(def va-tax-table-next ((tax Money)) Money
+  :cite ((law "Va. Code" "58.1-322.03"))
+  (if (< tax va-tax-table-two-dollar-rows-2025) (+ tax #usd"1.00") (+ tax #usd"2.00")))
+
+; The lowest income of the row that prints tax.
+(def va-tax-table-row-floor ((rows (Slice StateBracket)) (tax Money)) Money
+  :cite ((law "Va. Code" "58.1-322.03"))
+  (if (<= tax #usd"0.00")
+      #usd"0.00"
+      (withs (step (va-tax-table-step tax)
+              below (- tax step)
+              band (fold (fn ((acc StateBracket) (r StateBracket)) StateBracket
+                           (if (> below (state-bracket-tax rows (. r 'floor) false)) r acc))
+                         (elt rows 0)
+                         rows)
+              base (state-bracket-tax rows (. band 'floor) false)
+              target (- tax (/ step 2.0)))
+        (round-dollar
+          (+ (. band 'floor)
+             (/ (* (- target base) 10000.0) (int-to-float (. band 'rate_bp))))))))
+
+; The tax the table prints for taxable income. The schedule's tax gives the
+; row to within one; the row floors settle it.
+(def va-tax-table-tax ((rows (Slice StateBracket)) (taxable Money)) Money
+  :cite ((law "Va. Code" "58.1-322.03"))
+  (withs (ti (clamp-zero taxable)
+          s (state-bracket-tax rows ti false)
+          guess (if (< s va-tax-table-two-dollar-rows-2025)
+                    (round-dollar s)
+                    (+ (* #usd"2.00" (floor-float (/ s #usd"2.00"))) #usd"1.00")))
+    (cond
+      ((< ti (va-tax-table-row-floor rows guess)) (- guess (va-tax-table-step guess)))
+      ((>= ti (va-tax-table-row-floor rows (va-tax-table-next guess))) (va-tax-table-next guess))
+      (else guess))))
+
+; Form 760 line 16 before the filing threshold: the tax table below $98,356,
+; and the Tax Rate Schedule, rounded to the dollar, from there.
+(def va-tax ((rows (Slice StateBracket)) (taxable Money)) Money
+  :cite ((law "Va. Code" "58.1-322.03"))
+  (withs (ti (clamp-zero taxable))
+    (cond
+      ((>= ti va-tax-table-ceiling-2025) (round-dollar (state-bracket-tax rows ti false)))
+      ((>= ti (. (elt va-tax-table-last-row-2025 0) 'floor))
+       (round-dollar (state-bracket-tax rows (state-table-midpoint va-tax-table-last-row-2025 ti) false)))
+      (else (va-tax-table-tax rows ti)))))
+
 ; Look up Virginia published figures for the given tax year.
 (def va-year ((tax-year Int)) VirginiaYear
   :cite ((law "Va. Code" "58.1-322.03"))

@@ -102,8 +102,10 @@ func prepareVA(t *testing.T, in *returnsv1.ReturnInputs) (*returnsv1.VirginiaRet
 //   - Line 1, 3, 9: VAGI $60,000.
 //   - Line 11: standard deduction $8,750; line 12: one Section A exemption $930.
 //   - Line 14: $9,680. Line 15: taxable income $50,320.
-//   - Line 16: $720 + 5.75% x $33,320 = $720 + $1,915.90 = $2,635.90, rounded $2,636.
-//   - Line 19a, 26: $2,800. Line 28, 36: refund $2,800 - $2,636 = $164.
+//   - Line 16: the 2025 Tax Table row $50,287-$50,322 prints $2,635, the
+//     schedule's tax on the row's middle. The schedule on the exact income
+//     gives $720 + 5.75% x $33,320 = $2,635.90, rounded $2,636.
+//   - Line 19a, 26: $2,800. Line 28, 36: refund $2,800 - $2,635 = $165.
 func TestVirginiaSingleFiler(t *testing.T) {
 	va, f := prepareVA(t, vaInputs(returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_SINGLE, 60_000_00, 2_800_00))
 
@@ -111,10 +113,10 @@ func TestVirginiaSingleFiler(t *testing.T) {
 	want(t, "VA line 11", f.GetStandardDeduction(), 8_750_00)
 	want(t, "VA line 12", f.GetExemptions(), 930_00)
 	want(t, "VA line 15", f.GetTaxableIncome(), 50_320_00)
-	want(t, "VA line 16", f.GetTax(), 2_636_00)
-	want(t, "VA line 18", f.GetNetTax(), 2_636_00)
+	want(t, "VA line 16", f.GetTax(), 2_635_00)
+	want(t, "VA line 18", f.GetNetTax(), 2_635_00)
 	want(t, "VA line 26", f.GetTotalPaymentsAndCredits(), 2_800_00)
-	want(t, "VA line 36", f.GetRefund(), 164_00)
+	want(t, "VA line 36", f.GetRefund(), 165_00)
 	want(t, "VA line 35", f.GetAmountYouOwe(), 0)
 	complete(t, "VA", va.GetStatus(), va.GetDiagnostics())
 }
@@ -166,12 +168,14 @@ func TestVirginiaHighIncomeSingle(t *testing.T) {
 // The instructions' own example (page 41, Tax Rate Schedule): taxable income
 // of $90,000 is taxed $720 + 0.0575 x $73,000 = $4,917.50, rounded to $4,918.
 // A single filer with $99,680 of wages has $90,000 of taxable income after
-// the $8,750 deduction and the $930 exemption.
+// the $8,750 deduction and the $930 exemption. The instructions let the
+// filer use the tax table or the schedule; line 16 follows the table, whose
+// row $89,974-$90,009 prints $4,917, so $4,918 withheld leaves a $1 refund.
 func TestVirginiaRateScheduleExample(t *testing.T) {
 	_, f := prepareVA(t, vaInputs(returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_SINGLE, 99_680_00, 4_918_00))
 
 	want(t, "VA line 15", f.GetTaxableIncome(), 90_000_00)
-	want(t, "VA line 16", f.GetTax(), 4_918_00)
+	want(t, "VA line 16", f.GetTax(), 4_917_00)
 	want(t, "VA line 35", f.GetAmountYouOwe(), 0)
-	want(t, "VA line 36", f.GetRefund(), 0)
+	want(t, "VA line 36", f.GetRefund(), 1_00)
 }

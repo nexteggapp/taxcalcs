@@ -76,10 +76,10 @@
 
   (part "Tax"
     (bind threshold (if joint (. y 'filing_threshold_joint) (. y 'filing_threshold_single)))
-    (line 16 "Amount of Tax from Tax Rate Schedule, rounded to whole dollars; nothing below the filing threshold"
+    (line 16 "Amount of Tax from the Tax Table below $98,356, else the Tax Rate Schedule rounded to whole dollars; nothing below the filing threshold"
           (if (< line9 threshold)
               #usd"0.00"
-              (round-dollar (state-bracket-tax va-rate-schedule-2025 line15 false)))
+              (va-tax va-rate-schedule-2025 line15))
           :field tax)
     (line 17 "Spouse Tax Adjustment, Filing Status 2 only"
           (if joint (min line16 (clamp-zero (. va-in 'spouse_tax_adjustment))) #usd"0.00")
