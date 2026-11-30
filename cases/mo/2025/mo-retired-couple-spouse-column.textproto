@@ -1,0 +1,176 @@
+# proto-file: cases/v1/case.proto
+# proto-message: nexteggapp.taxcalcs.cases.v1.TestCase
+
+id: "mo-retired-couple-spouse-column"
+title: "Retired couple filing combined, each with interest, a pension and Social Security"
+tags: ["combined-return", "pension", "social-security", "interest"]
+origin {
+  kind: ORIGIN_KIND_CONSTRUCTED
+  note: "Household mo-5 of the PolicyEngine-US comparison (issue #114). Both pensions are private. Form MO-A Part 3 is an input to the rules; the case gives no pension exemption because Missouri AGI is far above the private pension exemption's income limit."
+}
+
+inputs {
+  schema_version: 1
+  tax_year: 2025
+  federal {
+    household {
+      marital_status: MARITAL_STATUS_MARRIED
+      taxpayer {
+        id: "ted"
+        first_name: "ted"
+        date_of_birth { year: 1955 month: 5 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+      spouse {
+        id: "sue"
+        first_name: "sue"
+        date_of_birth { year: 1957 month: 9 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+    }
+    elections { filing_status: FILING_STATUS_ELECTION_MARRIED_FILING_JOINTLY }
+    documents {
+      interest {
+        id: "int-ted"
+        person: "ted"
+        form { interest_income { currency: "USD" minor: 410200 } }
+      }
+      interest {
+        id: "int-sue"
+        person: "sue"
+        form { interest_income { currency: "USD" minor: 169900 } }
+      }
+      retirement_distributions {
+        id: "r-ted"
+        person: "ted"
+        form {
+          gross_distribution { currency: "USD" minor: 3600000 }
+          taxable_amount { currency: "USD" minor: 3600000 }
+        }
+      }
+      retirement_distributions {
+        id: "r-sue"
+        person: "sue"
+        form {
+          gross_distribution { currency: "USD" minor: 2700000 }
+          taxable_amount { currency: "USD" minor: 2700000 }
+        }
+      }
+      social_security {
+        id: "ssa-ted"
+        person: "ted"
+        form {
+          benefits_paid { currency: "USD" minor: 2900000 }
+          net_benefits { currency: "USD" minor: 2900000 }
+        }
+      }
+      social_security {
+        id: "ssa-sue"
+        person: "sue"
+        form {
+          benefits_paid { currency: "USD" minor: 1500000 }
+          net_benefits { currency: "USD" minor: 1500000 }
+        }
+      }
+    }
+  }
+  states { state: "MO" mo {} }
+}
+
+expected {
+  form: "fed-form-1040" line: "6b" cents: 3740000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "us-irs-1040-instructions-2025" anchor: "ss-benefits-worksheet" }
+  working { what: "Half the benefits plus other income: 44,000 / 2 + 4,102 + 1,699 + 36,000 + 27,000" arithmetic: "22,000 + 68,801 = 90,801" }
+  working { what: "Over $44,000: 85% of the excess plus the smaller of $6,000 and half the benefits" arithmetic: "0.85 x 46,801 + 6,000 = 45,780.85" }
+  working { what: "Limited to 85% of the benefits" arithmetic: "min(45,780.85, 0.85 x 44,000 = 37,400) = 37,400" }
+}
+expected {
+  form: "fed-form-1040" line: "11a" cents: 10620100
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "us-irs-form-1040-2025" anchor: "line-11a" }
+  working { what: "Interest, pensions and taxable Social Security" arithmetic: "5,801 + 63,000 + 37,400 = 106,201" }
+}
+expected {
+  form: "fed-form-1040" line: "12e" cents: 3470000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "us-irs-1040-instructions-2025" anchor: "age-blind-standard-deduction" }
+  working { what: "Married filing jointly, both spouses 65 or older" arithmetic: "31,500 + 2 x 1,600 = 34,700" source { id: "us-irs-1040-instructions-2025" page: 35 } }
+}
+expected {
+  form: "fed-form-1040" line: "15" cents: 5950100
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "us-irs-form-1040-2025" anchor: "line-15" }
+  working { what: "Line 11 less line 12e and the enhanced deduction for seniors, $6,000 each with MAGI under $150,000" arithmetic: "106,201 - 34,700 - 12,000 = 59,501" source { id: "us-irs-1040-instructions-2025" page: 110 } }
+}
+expected {
+  form: "fed-form-1040" line: "16" cents: 666600
+  provenance: PROVENANCE_PUBLISHED_TABLE
+  source { id: "us-irs-1040-instructions-2025" page: 75 }
+  working { what: "2025 Tax Table, row $59,500 to $59,550, married filing jointly" arithmetic: "6,666" source { id: "us-irs-1040-instructions-2025" page: 75 } }
+}
+expected {
+  form: "mo-form-mo1040" line: "1Y" cents: 6475200
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-instructions-2025" anchor: "line-1-worksheet" }
+  working { what: "Adjusted Gross Income Worksheet, column Y: taxable Social Security by share of benefits" arithmetic: "37,400 x 29,000 / 44,000 = 24,650" source { id: "mo-dor-form-mo-1040-instructions-2025" page: 7 } }
+  working { what: "Interest, pension and taxable Social Security" arithmetic: "4,102 + 36,000 + 24,650 = 64,752" }
+}
+expected {
+  form: "mo-form-mo1040" line: "1S" cents: 4144900
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-instructions-2025" anchor: "line-1-worksheet" }
+  working { what: "Adjusted Gross Income Worksheet, column S: taxable Social Security by share of benefits" arithmetic: "37,400 x 15,000 / 44,000 = 12,750" source { id: "mo-dor-form-mo-1040-instructions-2025" page: 7 } }
+  working { what: "Interest, pension and taxable Social Security" arithmetic: "1,699 + 27,000 + 12,750 = 41,449" }
+}
+expected {
+  form: "mo-form-mo1040" line: "6" cents: 10620100
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-2025" anchor: "line-6" }
+  working { what: "No additions or subtractions: 5Y plus 5S" arithmetic: "64,752 + 41,449 = 106,201" }
+}
+expected {
+  form: "mo-form-mo1040" line: "13" cents: 33300
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-instructions-2025" anchor: "line-13" }
+  working { what: "Line 11, the federal tax, times the line 12 percentage for line 6 between $100,001 and $125,000" arithmetic: "6,666 x 5% = 333.30, so 333" source { id: "mo-dor-form-mo-1040-instructions-2025" anchor: "line-12" } }
+}
+expected {
+  form: "mo-form-mo1040" line: "26" cents: 3376800
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-2025" anchor: "line-26" }
+  working { what: "Line 25: taxable Social Security on line 8, line 13 and the line 14 standard deduction" arithmetic: "37,400 + 333 + 34,700 = 72,433" source { id: "mo-dor-form-mo-1040-instructions-2025" anchor: "line-14" } }
+  working { what: "Line 6 less line 25" arithmetic: "106,201 - 72,433 = 33,768" }
+}
+expected {
+  form: "mo-form-mo1040" line: "27Y" cents: 2059800
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-instructions-2025" anchor: "line-7" }
+  working { what: "Line 7Y: 5Y over line 6, to the nearest whole percent" arithmetic: "64,752 / 106,201 = 60.97%, so 61%" }
+  working { what: "Line 26 times 61%" arithmetic: "33,768 x 0.61 = 20,598.48, so 20,598" }
+}
+expected {
+  form: "mo-form-mo1040" line: "27S" cents: 1317000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-instructions-2025" anchor: "line-7" }
+  working { what: "Line 7S: 100% less 7Y" arithmetic: "100 - 61 = 39%" }
+  working { what: "Line 26 times 39%" arithmetic: "33,768 x 0.39 = 13,169.52, so 13,170" }
+}
+expected {
+  form: "mo-form-mo1040" line: "30Y" cents: 79200
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-instructions-2025" anchor: "tax-chart" }
+  working { what: "Over $9,191: $256 plus 4.7% of the excess" arithmetic: "256 + 0.047 x (20,598 - 9,191) = 792.13, so 792" }
+}
+expected {
+  form: "mo-form-mo1040" line: "30S" cents: 44300
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-instructions-2025" anchor: "tax-chart" }
+  working { what: "Over $9,191: $256 plus 4.7% of the excess" arithmetic: "256 + 0.047 x (13,170 - 9,191) = 443.01, so 443" }
+}
+expected {
+  form: "mo-form-mo1040" line: "36" cents: 123500
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "mo-dor-form-mo-1040-2025" anchor: "line-36" }
+  working { what: "Lines 35Y and 35S; no credits or other taxes" arithmetic: "792 + 443 = 1,235" }
+}

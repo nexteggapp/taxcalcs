@@ -6,8 +6,9 @@
 ;
 ; A married couple files one combined return but Missouri figures a tax for
 ; each spouse: lines 1 to 5 and 27 to 35 have a column for each. The spouse's
-; share of federal AGI comes from the inputs when given, and otherwise is the
-; spouse's W-2 wages, the rest being the filer's.
+; share of federal AGI comes from the inputs when given, and otherwise from
+; the Adjusted Gross Income Worksheet, splitting each kind of income by the
+; documents in each spouse's name. The rest is the filer's.
 ;
 ; Kansas City's and St. Louis's earnings taxes are separate returns and are
 ; not figured here.
@@ -41,21 +42,73 @@
              0
              mo-percent-steps)))))
 
-; The spouse's part of federal adjusted gross income, from the Adjusted Gross
-; Income Worksheet for a combined return: given in the inputs, or otherwise
-; the spouse's W-2 wages.
+; The spouse's part of a federal amount: the amount times the spouse's share
+; of the two spouses' document amounts behind it, to the whole dollar.
+(def mo-spouse-split ((amount Money) (yours Money) (spouse Money)) Money
+  :cite ((law "RSMo" "143.031") (doc "mo-dor-form-mo-1040-instructions-2025" "line-1-worksheet"))
+  (if (<= (+ yours spouse) #usd"0.00")
+      #usd"0.00"
+      (round-dollar (/ (* amount (money-to-float spouse)) (money-to-float (+ yours spouse))))))
+
+; One person's taxable interest, ordinary dividends, taxable IRA and pension
+; distributions, and Social Security benefits, from the documents in their
+; name.
+(def mo-person-interest ((docs ret/Documents) (id String)) Money
+  (sum (fn ((d ret/Form1099INTDocument)) Money
+         (if (is (. d 'person) id) (net-1099-int-taxable d) #usd"0.00"))
+       (. docs 'interest)))
+
+(def mo-person-dividends ((docs ret/Documents) (id String)) Money
+  (sum (fn ((d ret/Form1099DIVDocument)) Money
+         (if (is (. d 'person) id) (net-1099-div-ordinary d) #usd"0.00"))
+       (. docs 'dividends)))
+
+(def mo-person-retirement ((docs ret/Documents) (id String) (tax-year Int)) Money
+  (sum (fn ((d ret/Form1099RDocument)) Money
+         (if (is (. d 'person) id)
+             (+ (ira-doc-taxable-amount d) (pension-doc-taxable-amount d tax-year))
+             #usd"0.00"))
+       (. docs 'retirement_distributions)))
+
+(def mo-person-social-security ((docs ret/Documents) (id String)) Money
+  (sum-ssa-net-benefits
+    (keep (fn ((d ret/FormSSA1099Document)) Bool (is (. d 'person) id))
+          (. docs 'social_security))))
+
+; The spouse's part of federal adjusted gross income, column S of the
+; Adjusted Gross Income Worksheet for a combined return (instructions page
+; 7), given in the inputs or otherwise worked from the documents. Wages,
+; interest, dividends, and IRA and pension distributions are split by whose
+; documents they are; taxable Social Security by each spouse's share of the
+; benefits, as the worksheet says. Capital gains, other income and the
+; federal adjustments, which documents do not tie to one spouse, stay in
+; column Y.
 (def mo-spouse-federal-agi
   ((mo-in ret/MissouriInputs)
    (hh ret/Household)
-   (docs ret/Documents)) Money
-  :cite ((law "RSMo" "143.031") (doc "mo-dor-form-mo-1040-instructions-2025" "line-1"))
+   (docs ret/Documents)
+   (f1040 fed/Form1040)
+   (tax-year Int)) Money
+  :cite ((law "RSMo" "143.031") (doc "mo-dor-form-mo-1040-instructions-2025" "line-1-worksheet"))
   (if (has? mo-in 'spouse_federal_adjusted_gross_income)
       (. mo-in 'spouse_federal_adjusted_gross_income)
-      (sum (fn ((w ret/W2Document)) Money
-             (if (is (. w 'person) (. hh 'spouse.id))
-                 (. w 'form.wages_tips_other_compensation)
-                 #usd"0.00"))
-           (. docs 'w2s))))
+      (withs (you (. hh 'taxpayer.id)
+              sp (. hh 'spouse.id))
+        (if (is sp "")
+            #usd"0.00"
+            (+ (mo-spouse-split (. f1040 'total_wages)
+                                (w2-wages-for-person docs you) (w2-wages-for-person docs sp))
+               (mo-spouse-split (. f1040 'taxable_interest)
+                                (mo-person-interest docs you) (mo-person-interest docs sp))
+               (mo-spouse-split (. f1040 'ordinary_dividends)
+                                (mo-person-dividends docs you) (mo-person-dividends docs sp))
+               (mo-spouse-split (+ (. f1040 'ira_distributions_taxable)
+                                   (. f1040 'pensions_and_annuities_taxable))
+                                (mo-person-retirement docs you tax-year)
+                                (mo-person-retirement docs sp tax-year))
+               (mo-spouse-split (. f1040 'social_security_benefits_taxable)
+                                (mo-person-social-security docs you)
+                                (mo-person-social-security docs sp)))))))
 
 ; One spouse's share of line 26, by the whole percentage on line 7.
 (def mo-apportion ((amount Money) (percent Int)) Money
@@ -77,7 +130,7 @@
   (bind joint (state-joint? status))
   (bind f1040 (. fed-ret 'forms.form_1040))
   (bind fed-agi (. fed-ret 'summary.adjusted_gross_income))
-  (bind spouse-agi (if joint (mo-spouse-federal-agi mo-in hh docs) #usd"0.00"))
+  (bind spouse-agi (if joint (mo-spouse-federal-agi mo-in hh docs f1040 tax-year) #usd"0.00"))
   (set :tax_year tax-year)
   (set :filing_status (lookup-or mo-filing-statuses status 'mo1040/FILING_STATUS_UNSPECIFIED))
   (set :claimed_as_dependent (. hh 'taxpayer.can_be_claimed_as_dependent))
