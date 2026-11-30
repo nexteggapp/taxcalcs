@@ -95,11 +95,18 @@
   (line 8 "Exemption: line 6 minus line 7" (clamp-zero (- line6 line7)))
   (result line8))
 
-; The tax on line 19 from the rate schedule for the filing status: the base of
-; the highest row reached, plus its rate on the excess, rounded to the dollar.
+; The tax on line 19. Under $52,000 it is the tax table, which taxes the row's
+; middle, or below $100 the row's lowest income. Otherwise it is the rate
+; schedule for the filing status: the base of the highest row reached, plus
+; its rate on the excess. Either is rounded to the dollar.
 (def me-income-tax ((tax-year Int) (status fed/FilingStatus) (taxable Money)) Money
   :cite ((law "36 M.R.S." "5111"))
-  (withs (ti (clamp-zero taxable))
+  (withs (exact (clamp-zero taxable)
+          ti (cond
+               ((>= exact me-tax-table-ceiling-2025) exact)
+               ((< exact me-tax-table-low-rows-ceiling-2025)
+                (- (state-table-midpoint me-tax-table-rows-2025 exact) #usd"25.00"))
+               (else (state-table-midpoint me-tax-table-rows-2025 exact))))
     (round-dollar
       (fold (fn ((acc Money) (row MaineRateRow)) Money
               (if (>= ti (. row 'floor))
@@ -167,7 +174,7 @@
     (line 19 "Taxable income: line 16 minus lines 17 and 18"
           (clamp-zero (- line16 line17 line18))
           :field taxable_income)
-    (line 20 "Income tax from the tax rate schedules"
+    (line 20 "Income tax from the tax table or tax rate schedules"
           (me-income-tax tax-year status line19)
           :field income_tax)
     (line "20a" "Tax credit recapture amounts" (. me-in 'tax_credit_recapture)

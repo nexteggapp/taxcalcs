@@ -52,6 +52,26 @@
     (exemption_phaseout_range          #usd"125000.00" :at exemption-worksheet)
     (exemption_phaseout_range_separate #usd"62500.00"  :at exemption-worksheet)))
 
+; The 2025 Maine Income Tax Table, for line 19 taxable income less than
+; $52,000 (line 20). Its rows are $0-50 and $50-100, then $100 wide. Each
+; prints the rate schedule's tax on the row's middle, rounded to the dollar,
+; except the two rows below $100, which print the tax on the row's lowest
+; income ($0 and $3, where the middles give $1 and $4).
+(deffigure me-tax-table-ceiling-2025 Money 2025
+  :src me-mrs-form-1040me-instructions-2025 :at tax-table
+  #usd"52000.00")
+
+(deffigure me-tax-table-rows-2025 (Slice TableRun) 2025
+  :src me-mrs-form-1040me-instructions-2025 :at tax-table
+  [(TableRun #usd"0.00"   #usd"50.00")
+   (TableRun #usd"100.00" #usd"100.00")])
+
+; Below this the table's rows are $50 wide and print the tax on the row's
+; lowest income.
+(deffigure me-tax-table-low-rows-ceiling-2025 Money 2025
+  :src me-mrs-form-1040me-instructions-2025 :at tax-table
+  #usd"100.00")
+
 ; One row of a Maine tax rate schedule as printed: on taxable income of at
 ; least floor, the tax is base plus rate_bp basis points of the excess over
 ; floor. The schedules print each base rounded to the dollar, so the tax is
