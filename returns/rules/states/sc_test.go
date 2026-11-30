@@ -93,13 +93,16 @@ func prepareSC(t *testing.T, in *returnsv1.ReturnInputs) (*returnsv1.SouthCaroli
 //
 //   - Line 1: federal taxable income, $60,000 wages less the $15,750 2025
 //     federal standard deduction = $44,250.
-//   - Lines 2, 4: no additions or subtractions; no dependents (line w $0).
-//   - Line 5: $44,250.
-//   - Line 6: SC1040TT row $44,200–$44,300, middle $44,250:
-//     $44,250 × 6% − $642 = $2,655 − $642 = $2,013.
-//   - Lines 10, 15: $2,013.
+//   - Line e: South Carolina follows the Code as amended through December
+//     31, 2024, so it adds back the 2025 increase in the standard deduction,
+//     $15,750 − $15,000 = $750 (instructions, line e; Rev. Proc. 2024-40).
+//   - Line 4: no subtractions; no dependents (line w $0).
+//   - Line 5: $44,250 + $750 = $45,000.
+//   - Line 6: SC1040TT row $45,000–$45,100, middle $45,050:
+//     $45,050 × 6% − $642 = $2,703 − $642 = $2,061.
+//   - Lines 10, 15: $2,061.
 //   - Line 16: SC withholding $2,500. Line 23: $2,500.
-//   - Line 24: $2,500 − $2,013 = $487 overpayment; line 30 refund $487.
+//   - Line 24: $2,500 − $2,061 = $439 overpayment; line 30 refund $439.
 func TestSouthCarolinaSingle(t *testing.T) {
 	in := scInputs(
 		returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_SINGLE,
@@ -110,34 +113,37 @@ func TestSouthCarolinaSingle(t *testing.T) {
 	ret, f := prepareSC(t, in)
 
 	want(t, "Line 1 Federal taxable income", f.GetFederalTaxableIncome(), money.USCents(44250_00))
+	want(t, "Line e Other additions", f.GetOtherAdditions(), money.USCents(750_00))
 	want(t, "Line 4 Total subtractions", f.GetTotalSubtractions(), money.USCents(0))
-	want(t, "Line 5 Income subject to tax", f.GetIncomeSubjectToTax(), money.USCents(44250_00))
-	want(t, "Line 6 Tax", f.GetTax(), money.USCents(2013_00))
-	want(t, "Line 15 Tax after credits", f.GetTaxAfterNonrefundableCredits(), money.USCents(2013_00))
+	want(t, "Line 5 Income subject to tax", f.GetIncomeSubjectToTax(), money.USCents(45000_00))
+	want(t, "Line 6 Tax", f.GetTax(), money.USCents(2061_00))
+	want(t, "Line 15 Tax after credits", f.GetTaxAfterNonrefundableCredits(), money.USCents(2061_00))
 	want(t, "Line 16 SC withholding", f.GetSouthCarolinaTaxWithheld(), money.USCents(2500_00))
 	want(t, "Line 23 Total payments", f.GetTotalPayments(), money.USCents(2500_00))
-	want(t, "Line 24 Overpayment", f.GetOverpayment(), money.USCents(487_00))
-	want(t, "Line 30 Refund", f.GetRefund(), money.USCents(487_00))
+	want(t, "Line 24 Overpayment", f.GetOverpayment(), money.USCents(439_00))
+	want(t, "Line 30 Refund", f.GetRefund(), money.USCents(439_00))
 	want(t, "Line 34 Balance due", f.GetBalanceDue(), money.USCents(0))
-	want(t, "Summary total tax", ret.GetSummary().GetTotalTax(), money.USCents(2013_00))
+	want(t, "Summary total tax", ret.GetSummary().GetTotalTax(), money.USCents(2061_00))
 }
 
 // A married couple filing jointly with two children, one under 6.
 //
 //   - Line 1: wages $95,000 + $45,000 = $140,000 less the $31,500 2025
 //     joint standard deduction = $108,500.
+//   - Line e: the 2025 increase in the joint standard deduction,
+//     $31,500 − $30,000 = $1,500. Line 3: $110,000.
 //   - Line t: one dependent under 6 on December 31 × $4,930 = $4,930
 //     (instructions, line t worksheet).
 //   - Line w: two dependents × $4,930 = $9,860 (instructions, line w
 //     worksheet).
 //   - Line 4: $4,930 + $9,860 = $14,790.
-//   - Line 5: $108,500 − $14,790 = $93,710.
-//   - Line 6: SC1040TT row $93,700–$93,800, middle $93,750:
-//     $93,750 × 6% − $642 = $5,625 − $642 = $4,983.
+//   - Line 5: $110,000 − $14,790 = $95,210.
+//   - Line 6: SC1040TT row $95,200–$95,300, middle $95,250:
+//     $95,250 × 6% − $642 = $5,715 − $642 = $5,073.
 //   - Line 11: child and dependent care credit, an input, $100.
-//   - Line 14: $100. Line 15: $4,983 − $100 = $4,883.
+//   - Line 14: $100. Line 15: $5,073 − $100 = $4,973.
 //   - Line 16: withholding $4,000 + $2,000 = $6,000. Line 23: $6,000.
-//   - Line 24: $6,000 − $4,883 = $1,117; line 30 refund $1,117.
+//   - Line 24: $6,000 − $4,973 = $1,027; line 30 refund $1,027.
 func TestSouthCarolinaMarriedFilingJointlyWithChildren(t *testing.T) {
 	in := scInputs(
 		returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_MARRIED_FILING_JOINTLY,
@@ -159,12 +165,13 @@ func TestSouthCarolinaMarriedFilingJointlyWithChildren(t *testing.T) {
 	want(t, "Line t Dependents under 6", f.GetYoungDependentsDeduction(), money.USCents(4930_00))
 	want(t, "Line w Dependent exemption", f.GetDependentExemption(), money.USCents(9860_00))
 	want(t, "Line 4 Total subtractions", f.GetTotalSubtractions(), money.USCents(14790_00))
-	want(t, "Line 5 Income subject to tax", f.GetIncomeSubjectToTax(), money.USCents(93710_00))
-	want(t, "Line 6 Tax", f.GetTax(), money.USCents(4983_00))
+	want(t, "Line e Other additions", f.GetOtherAdditions(), money.USCents(1500_00))
+	want(t, "Line 5 Income subject to tax", f.GetIncomeSubjectToTax(), money.USCents(95210_00))
+	want(t, "Line 6 Tax", f.GetTax(), money.USCents(5073_00))
 	want(t, "Line 14 Nonrefundable credits", f.GetTotalNonrefundableCredits(), money.USCents(100_00))
-	want(t, "Line 15 Tax after credits", f.GetTaxAfterNonrefundableCredits(), money.USCents(4883_00))
+	want(t, "Line 15 Tax after credits", f.GetTaxAfterNonrefundableCredits(), money.USCents(4973_00))
 	want(t, "Line 23 Total payments", f.GetTotalPayments(), money.USCents(6000_00))
-	want(t, "Line 30 Refund", f.GetRefund(), money.USCents(1117_00))
+	want(t, "Line 30 Refund", f.GetRefund(), money.USCents(1027_00))
 	want(t, "Line 34 Balance due", f.GetBalanceDue(), money.USCents(0))
 }
 
@@ -174,16 +181,18 @@ func TestSouthCarolinaMarriedFilingJointlyWithChildren(t *testing.T) {
 //   - Line 1: wages $250,000 less the $15,750 standard deduction and the
 //     $2,000 additional deduction for age 65 = $232,250. (The federal senior
 //     deduction is phased out: 6% of $175,000 over $75,000 exceeds $6,000.)
+//   - Line e: the 2025 increase in the single standard deduction, $750; the
+//     $2,000 additional amount is unchanged. Line 3: $233,000.
 //   - Line p-1: qualified retirement income, an input, $4,000; age 65 or
 //     older, so up to $10,000 (instructions, line p): $4,000.
 //   - Line q-1: $15,000 less the $4,000 on line p-1 = $11,000 (instructions,
 //     line q-1 worksheet).
 //   - Line 4: $4,000 + $11,000 = $15,000.
-//   - Line 5: $232,250 − $15,000 = $217,250.
+//   - Line 5: $233,000 − $15,000 = $218,000.
 //   - Line 6: $100,000 or more, so the rate schedule:
-//     $217,250 × 6% − $642 = $13,035 − $642 = $12,393.
+//     $218,000 × 6% − $642 = $13,080 − $642 = $12,438.
 //   - Line 16: withholding $12,000. Line 23: $12,000.
-//   - Line 25: $12,393 − $12,000 = $393; line 34 balance due $393.
+//   - Line 25: $12,438 − $12,000 = $438; line 34 balance due $438.
 //
 // The retirement income is given only as the SC input, so it is not in the
 // federal figures here; the SC lines are what the test checks.
@@ -203,28 +212,30 @@ func TestSouthCarolinaHighIncomeSenior(t *testing.T) {
 	want(t, "Line p-1 Retirement deduction", f.GetRetirementDeductionTaxpayer(), money.USCents(4000_00))
 	want(t, "Line q-1 Age 65 deduction", f.GetAge_65DeductionTaxpayer(), money.USCents(11000_00))
 	want(t, "Line 4 Total subtractions", f.GetTotalSubtractions(), money.USCents(15000_00))
-	want(t, "Line 5 Income subject to tax", f.GetIncomeSubjectToTax(), money.USCents(217250_00))
-	want(t, "Line 6 Tax", f.GetTax(), money.USCents(12393_00))
+	want(t, "Line e Other additions", f.GetOtherAdditions(), money.USCents(750_00))
+	want(t, "Line 5 Income subject to tax", f.GetIncomeSubjectToTax(), money.USCents(218000_00))
+	want(t, "Line 6 Tax", f.GetTax(), money.USCents(12438_00))
 	want(t, "Line 23 Total payments", f.GetTotalPayments(), money.USCents(12000_00))
-	want(t, "Line 25 Amount due", f.GetAmountDue(), money.USCents(393_00))
+	want(t, "Line 25 Amount due", f.GetAmountDue(), money.USCents(438_00))
 	want(t, "Line 30 Refund", f.GetRefund(), money.USCents(0))
-	want(t, "Line 34 Balance due", f.GetBalanceDue(), money.USCents(393_00))
+	want(t, "Line 34 Balance due", f.GetBalanceDue(), money.USCents(438_00))
 }
 
 // The SC1040TT's worked example of the rate schedule: income subject to tax
-// of $101,000 gives $101,000 × 6% − $642 = $5,418. Wages of $116,750 less the
-// $15,750 standard deduction put $101,000 on line 1 and line 5.
+// of $101,000 gives $101,000 × 6% − $642 = $5,418. Wages of $116,000 less the
+// $15,750 standard deduction put $100,250 on line 1, and line e adds back the
+// $750 increase in the standard deduction, so line 5 is $101,000.
 //
 // The tax tables, from the same booklet: $17,900–$18,000 is $435, and
-// $3,600–$3,650 is $2. Wages of $33,700 and $19,375 put $17,950 and $3,625
-// on line 5.
+// $3,600–$3,650 is $2. Wages of $32,950 and $18,625, less $15,750 plus $750,
+// put $17,950 and $3,625 on line 5.
 func TestSouthCarolinaPublishedTaxFigures(t *testing.T) {
 	for _, c := range []struct {
 		wages, income, tax int64
 	}{
-		{116750_00, 101000_00, 5418_00},
-		{33700_00, 17950_00, 435_00},
-		{19375_00, 3625_00, 2_00},
+		{116000_00, 101000_00, 5418_00},
+		{32950_00, 17950_00, 435_00},
+		{18625_00, 3625_00, 2_00},
 	} {
 		in := scInputs(
 			returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_SINGLE,

@@ -52,6 +52,42 @@
       (clamp-zero (- (. y 'age_65_deduction) (+ retirement military)))
       #usd"0.00"))
 
+; The 2025 basic standard deduction for a filing status under the Code as
+; amended through December 31, 2024, before the 2025 federal increase.
+(def sc-conformity-standard-deduction ((y SouthCarolinaYear) (status fed/FilingStatus)) Money
+  :cite ((doc "us-irs-rev-proc-2024-40" "section-3-15"))
+  (cond
+    ((or (is status 'fed/FILING_STATUS_MARRIED_FILING_JOINTLY)
+         (is status 'fed/FILING_STATUS_QUALIFYING_SURVIVING_SPOUSE))
+     (. y 'conformity_standard_deduction_joint))
+    ((is status 'fed/FILING_STATUS_HEAD_OF_HOUSEHOLD)
+     (. y 'conformity_standard_deduction_head_of_household))
+    (else (. y 'conformity_standard_deduction_single))))
+
+; Line e, in part: the federal deductions from Code amendments after
+; December 31, 2024, which South Carolina does not adopt. These are the 2025
+; increase in the basic standard deduction and the Schedule 1-A deductions
+; (Form 1040 line 13b). The add-back is the federal taxable income without
+; them less the federal taxable income with them, so a deduction that did not
+; lower taxable income adds nothing. The qualified business income deduction
+; is taken as the federal return computed it.
+(def sc-nonconformity-addback
+  ((y SouthCarolinaYear) (fed-ret ret/FederalReturn) (status fed/FilingStatus))
+  Money
+  :cite ((doc "sc-dor-sc1040-instructions-2025" "line-e"))
+  (withs (f1040 (. fed-ret 'forms.form_1040)
+          std-ws (. fed-ret 'workpapers.standard_deduction)
+          std-increase (if (. f1040 'itemized)
+                           #usd"0.00"
+                           (min (. std-ws 'effective_standard_deduction)
+                                (clamp-zero (- (. std-ws 'limited_base_deduction)
+                                               (sc-conformity-standard-deduction y status)))))
+          taxable-before (clamp-zero
+                           (- (. f1040 'adjusted_gross_income)
+                              (+ (- (. f1040 'deduction) std-increase)
+                                 (. f1040 'qualified_business_income_deduction)))))
+    (clamp-zero (- taxable-before (clamp-zero (. f1040 'taxable_income))))))
+
 ; SC1040, South Carolina Individual Income Tax Return.
 (defform sc-form-sc1040
   ((y SouthCarolinaYear)
@@ -88,7 +124,11 @@
           :field national_guard_and_reserve_expenses)
     (line "d" "Interest income on obligations of other states" #usd"0.00"
           :field other_state_obligation_interest)
-    (line "e" "Other additions to income" (. sc-in 'other_additions) :field other_additions)
+    ; The other_additions input carries any other addition; the deductions
+    ; South Carolina does not adopt are worked from the federal return.
+    (line "e" "Other additions to income"
+          (+ (. sc-in 'other_additions) (sc-nonconformity-addback y fed-ret status))
+          :field other_additions)
     (line 2 "Total additions: add line a through line e"
           (+ linea lineb linec lined linee) :field total_additions)
     (line 3 "Add line 1 and line 2" (+ line1 line2) :field income_with_additions))

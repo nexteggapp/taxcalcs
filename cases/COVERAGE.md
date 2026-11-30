@@ -16,7 +16,7 @@ tables count as authoritative.
 | MO | 1 | 15 | 1 | 14 | 15 | 0 |
 | MS | 1 | 7 | 0 | 7 | 7 | 0 |
 | OH | 2 | 9 | 2 | 7 | 9 | 0 |
-| SC | 1 | 2 | 1 | 1 | 2 | 0 |
+| SC | 3 | 11 | 2 | 9 | 11 | 0 |
 | WV | 1 | 2 | 1 | 1 | 2 | 0 |
 
 ## Form lines with an authoritative figure
