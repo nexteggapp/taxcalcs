@@ -132,8 +132,12 @@
   (part "Section D: Calculations"
     (line 23 "Taxable income: subtract line 22 from line 12" (clamp-zero (- line12 line22))
           :field taxable_income)
-    (line 24 "Tax liability from the tax rate schedule"
-          (round-dollar (state-bracket-tax de-rate-schedule-2025 line23 false))
+    (line 24 "Tax liability from the tax table or rate schedule"
+          (round-dollar (state-bracket-tax de-rate-schedule-2025
+                          (if (< line23 de-tax-table-ceiling-2025)
+                              (state-table-midpoint de-tax-table-rows-2025 line23)
+                              line23)
+                          false))
           :field tax)
     (line 25 "Tax on lump sum distribution (Form PIT-STC)" #usd"0.00"
           :field lump_sum_distribution_tax)
@@ -190,16 +194,6 @@
     (line 47 "Net refund: subtract lines 43, 44 and 45 from line 42"
           (clamp-zero (- line42 (+ line43 line44 line45))) :field refund)))
 
-; Diagnostics for Delaware returns.
-(def de-diagnostics ((form depitres/FormPITRES)) (Slice ret/Diagnostic)
-  :cite ((law "30 Del. C." "1102"))
-  (if (and (> (. form 'taxable_income) #usd"0.00")
-           (< (. form 'taxable_income) #usd"60000.00"))
-      [(state-info "DE_TAX_FROM_SCHEDULE"
-         "Delaware taxable income under $60,000 is taxed from the published tax table; the tax here is worked from the rate schedule in 30 Del. C. § 1102 and can differ from the table by a few dollars."
-         "30 Del. C. § 1102(a)(14)")]
-      ((inst empty-slice ret/Diagnostic))))
-
 ; Prepare the Delaware return: Form PIT-RES, its summary and diagnostics.
 (def prepare-delaware-return
   ((inputs ret/ReturnInputs)
@@ -220,7 +214,7 @@
               agi (. form 'delaware_adjusted_gross_income)
               taxable (. form 'taxable_income)
               tax (. form 'tax_after_credits)
-              diagnostics (de-diagnostics form))
+              diagnostics ((inst empty-slice ret/Diagnostic)))
         (proto 'ret/DelawareReturn
           :status (state-return-status diagnostics)
           :summary (proto 'ret/Summary
