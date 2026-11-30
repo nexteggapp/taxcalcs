@@ -11,6 +11,7 @@ tables count as authoritative.
 |---|---|---|---|---|---|---|
 | CO | 2 | 8 | 2 | 6 | 8 | 0 |
 | KY | 1 | 4 | 0 | 4 | 4 | 0 |
+| MO | 1 | 15 | 1 | 14 | 15 | 0 |
 | OH | 2 | 9 | 2 | 7 | 9 | 0 |
 | SC | 1 | 2 | 1 | 1 | 2 | 0 |
 | WV | 1 | 2 | 1 | 1 | 2 | 0 |
@@ -20,7 +21,7 @@ tables count as authoritative.
 A line counts when a case checks it with a published figure. The lines
 are those the source catalog says a form rule implements.
 
-5 of the 2556 lines the rules implement, over 127 forms, have an authoritative figure.
+6 of the 2556 lines the rules implement, over 127 forms, have an authoritative figure.
 
 | Form | Lines implemented | Covered | Uncovered |
 |---|---|---|---|
@@ -56,7 +57,7 @@ are those the source catalog says a form rule implements.
 | `de-pit-und` | 13 | 0 | A, B, C, D, E, F, G, H, I, J, K, L, 43 |
 | `de-pit-und-annualised` | 9 | 0 | 18, 20, 21, 22, 23, 24, 25, 26, 27 |
 | `de-pit-und-column` | 15 | 0 | 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42 |
-| `fed-form-1040` | 51 | 0 | 1a, 1c, 1i, 1z, 2a, 2b, 3a, 3b, 4a, 4b, 5a, 5b, 6a, 6b, 7a, 8, 9, 10, 11a, 11b, 12a, 12e, 13a, 13b, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25a, 25b, 25c, 25d, 26, 27a, 28, 29, 31, 32, 33, 34, 35a, 36, 37, 38 |
+| `fed-form-1040` | 51 | 1 | 1a, 1c, 1i, 1z, 2a, 2b, 3a, 3b, 4a, 4b, 5a, 5b, 6a, 6b, 7a, 8, 9, 10, 11a, 11b, 12a, 12e, 13a, 13b, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25a, 25b, 25c, 25d, 26, 27a, 28, 29, 31, 32, 33, 34, 35a, 36, 37, 38 |
 | `ga-form-500` | 36 | 0 | 7a, 7b, 7c, 8, 9, 10, 11, 12a, 12b, 12c, 13, 14, 15a, 15b, 15c, 16, 17c, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 42, 43, 44, 45, 46 |
 | `ga-form-500-uet` | 6 | 0 | 1, 2, 3, 4, 5, 21 |
 | `ga-form-500-uet-column` | 8 | 0 | 6, 7, 8, 9, 10, 11, 12, 13 |
