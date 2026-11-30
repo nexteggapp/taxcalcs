@@ -1,0 +1,111 @@
+# proto-file: cases/v1/case.proto
+# proto-message: nexteggapp.taxcalcs.cases.v1.TestCase
+
+id: "az-mctcp-senior-deduction-mfj"
+title: "Married couple aged 73 and 80 with pensions and Social Security, claiming the federal senior deduction"
+tags: ["mctcp", "senior-deduction", "married-filing-jointly"]
+origin { kind: ORIGIN_KIND_CONSTRUCTED }
+note: "Line 36 carries the federal enhanced deduction for seniors through the 2025 MCTCP worksheet. Line 46 is left out: it depends on how the tax is rounded, a separate issue."
+
+inputs {
+  schema_version: 1
+  tax_year: 2025
+  federal {
+    household {
+      marital_status: MARITAL_STATUS_MARRIED
+      taxpayer {
+        id: "ari"
+        first_name: "ari"
+        date_of_birth { year: 1952 month: 4 day: 2 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+      spouse {
+        id: "bo"
+        first_name: "bo"
+        date_of_birth { year: 1945 month: 8 day: 20 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+    }
+    elections { filing_status: FILING_STATUS_ELECTION_MARRIED_FILING_JOINTLY }
+    documents {
+      interest {
+        id: "i_0"
+        person: "ari"
+        form { interest_income { currency: "USD" minor: 420000 } }
+      }
+      retirement_distributions {
+        id: "r_ari"
+        person: "ari"
+        form {
+          gross_distribution { currency: "USD" minor: 2800000 }
+          taxable_amount { currency: "USD" minor: 2800000 }
+        }
+      }
+      retirement_distributions {
+        id: "r_bo"
+        person: "bo"
+        form {
+          gross_distribution { currency: "USD" minor: 3400000 }
+          taxable_amount { currency: "USD" minor: 3400000 }
+        }
+      }
+      social_security {
+        id: "s_ari"
+        person: "ari"
+        form {
+          benefits_paid { currency: "USD" minor: 2500000 }
+          net_benefits { currency: "USD" minor: 2500000 }
+        }
+      }
+      social_security {
+        id: "s_bo"
+        person: "bo"
+        form {
+          benefits_paid { currency: "USD" minor: 2300000 }
+          net_benefits { currency: "USD" minor: 2300000 }
+        }
+      }
+    }
+  }
+  states { state: "AZ" az {} }
+}
+
+expected {
+  form: "az-form-140" line: "12" cents: 10700000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "az-dor-form-140-2025" anchor: "line-12" }
+  working { what: "Social Security Benefits Worksheet, married filing jointly: provisional income is the pensions, the interest and half the benefits" arithmetic: "28,000 + 34,000 + 4,200 + 48,000 / 2 = 90,200" source { id: "us-irs-1040-instructions-2025" anchor: "ss-benefits-worksheet" } }
+  working { what: "Taxable benefits: the smaller of 85% of the benefits and 85% of the income over $44,000 plus the smaller of $6,000 and half the benefits" arithmetic: "min(0.85 x 48,000 = 40,800, 0.85 x (90,200 - 44,000) + 6,000 = 45,270) = 40,800" }
+  working { what: "Federal AGI" arithmetic: "62,000 + 4,200 + 40,800 = 107,000" }
+}
+expected {
+  form: "az-form-140" line: "30" cents: 4080000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "az-dor-form-140-2025" anchor: "line-30" }
+  working { what: "Social Security benefits taxable on the federal return" arithmetic: "40,800" }
+}
+expected {
+  form: "az-form-140" line: "36" cents: 1200000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "az-dor-mctcp-worksheet-2025" anchor: "worksheet" }
+  working { what: "Schedule 1-A line 37: $6,000 for each spouse aged 65 or over with a valid SSN; MAGI is under $150,000, so no phase-out" arithmetic: "2 x 6,000 = 12,000" source { id: "us-irs-1040-instructions-2025" page: 110 } }
+  working { what: "MCTCP worksheet line 6: lines 1 to 5; only line 5, the senior deduction, applies" arithmetic: "0 + 0 + 0 + 0 + 12,000 = 12,000" source { id: "az-dor-form-140-instructions-2025" page: 20 } }
+}
+expected {
+  form: "az-form-140" line: "37" cents: 5420000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "az-dor-form-140-2025" anchor: "line-37" }
+  working { what: "Line 35 (line 19 less line 30) less line 36" arithmetic: "107,000 - 40,800 - 12,000 = 54,200" }
+}
+expected {
+  form: "az-form-140" line: "42" cents: 5000000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "az-dor-form-140-2025" anchor: "line-42" }
+  working { what: "Line 37 less line 38, $2,100 for each of the two filers aged 65 or over" arithmetic: "54,200 - 4,200 = 50,000" source { id: "az-dor-form-140-instructions-2025" anchor: "line-38" } }
+}
+expected {
+  form: "az-form-140" line: "45" cents: 1850000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "az-dor-form-140-2025" anchor: "line-45" }
+  working { what: "Line 42 less the $31,500 married filing joint standard deduction" arithmetic: "50,000 - 31,500 = 18,500" source { id: "az-dor-form-140-instructions-2025" anchor: "standard-deduction" } }
+}
