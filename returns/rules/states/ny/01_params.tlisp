@@ -70,6 +70,32 @@
     (first_rate_head_of_household_pcm      6000              :at tax-computation)
     (first_ceiling_head_of_household       #usd"269300.00"   :at tax-computation)))
 
+; The 2025 New York State tax table, for taxable income under $65,000 when
+; New York AGI is $107,650 or less (instructions, line 39). Its rows are $0-13,
+; $13-25 and $25-50, then $50 wide; each prints the rate schedule's tax on the
+; row's middle, rounded to the dollar.
+(deffigure ny-tax-table-ceiling-2025 Money 2025
+  :src ny-dtf-it-201-tax-tables-2025 :at nys
+  #usd"65000.00")
+
+(deffigure ny-tax-table-rows-2025 (Slice TableRun) 2025
+  :src ny-dtf-it-201-tax-tables-2025 :at nys
+  [(TableRun #usd"0.00"  #usd"13.00")
+   (TableRun #usd"13.00" #usd"12.00")
+   (TableRun #usd"25.00" #usd"25.00")
+   (TableRun #usd"50.00" #usd"50.00")])
+
+; The joint columns of the tax table follow the joint rate schedule below
+; $65,000, except that from $23,600 they build on the exact $976.25 the lower
+; bands give, where the schedule prints $976. The single and head of household
+; columns follow their schedules' printed bases.
+(deffigure ny-tax-table-joint-bands-2025 (Slice NyBand) 2025
+  :src ny-dtf-it-201-tax-tables-2025 :at nys
+  [(NyBand #usd"0.00"     #usd"0.00"    4000)
+   (NyBand #usd"17150.00" #usd"686.00"  4500)
+   (NyBand #usd"23600.00" #usd"976.25"  5250)
+   (NyBand #usd"27900.00" #usd"1202.00" 5500)])
+
 ; New York State tax rate schedule, married filing jointly and qualifying
 ; surviving spouse.
 (deffigure ny-schedule-joint-2025 (Slice NyBand) 2025
