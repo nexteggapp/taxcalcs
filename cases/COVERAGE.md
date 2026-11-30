@@ -9,7 +9,7 @@ tables count as authoritative.
 
 | Jurisdiction | Cases | Figures | Authoritative | Other | Passing | Known gaps |
 |---|---|---|---|---|---|---|
-| CO | 1 | 4 | 1 | 3 | 1 | 3 |
+| CO | 2 | 8 | 2 | 6 | 8 | 0 |
 | KY | 1 | 4 | 0 | 4 | 4 | 0 |
 | OH | 2 | 9 | 2 | 7 | 9 | 0 |
 | SC | 1 | 2 | 1 | 1 | 2 | 0 |
@@ -166,7 +166,7 @@ grow to cover it.
 | `ca-ftb-540-booklet-2025` | 2 |
 | `ca-ftb-form-540-2025` | 4 |
 | `co-dor-form-dr-0104-2025` | 23 |
-| `co-dor-form-dr-0104ad-2025` | 16 |
+| `co-dor-form-dr-0104ad-2025` | 14 |
 | `ct-drs-form-ct-1040-instructions-2025` | 1 |
 | `dc-otr-form-d-40-booklet-2025` | 2 |
 | `de-dor-form-pit-res-2025` | 2 |
@@ -202,7 +202,7 @@ grow to cover it.
 | `us-irs-schedule-3-2025` | 1 |
 | `ut-usc-form-tc-40-2025` | 5 |
 | `wv-tax-it-140-booklet-2025` | 4 |
-| Total | 229 |
+| Total | 227 |
 
 ## Other test sets
 
