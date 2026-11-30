@@ -9,7 +9,7 @@
 //
 // A married couple's spouse has no income, so everything is in column A. A
 // combined return that splits income between the spouses' columns, each with
-// its own first $10,000, is not covered.
+// its own first $10,000, is covered by cases/ms/2025 instead.
 package ms
 
 import (

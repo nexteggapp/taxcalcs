@@ -5,11 +5,12 @@
 ; standard or itemized deduction and a fixed exemption, and taxes taxable
 ; income above $10,000 at 4.4%.
 ;
-; A married couple may file a joint return, with everything in column A, or a
-; combined return, with each spouse's income in their own column. The rules
-; prepare the joint return: everything is in column A, and the spouse's
-; column is left empty. A diagnostic says when a combined return could cost
-; less.
+; A married couple files one return, joint or combined. The rules prepare a
+; combined return: wages, interest and dividends go in the column of the
+; spouse whose documents they are, and the other income and the adjustments
+; in column A. The deduction and exemption, which the couple may divide as
+; they choose, go to whichever column leaves the least tax. When only one
+; spouse has income the result is the joint return, with column B empty.
 ;
 ; The rules cite the law (Miss. Code Ann. Title 27, Chapter 7). The parts of
 ; the form and instructions they implement name them in
@@ -33,19 +34,61 @@
     ((is status 'ms80105/FILING_STATUS_HEAD_OF_FAMILY) (. y 'standard_deduction_head_of_family))
     (else (. y 'standard_deduction_joint))))
 
-; Schedule of Tax Computation, for column A alone.
+; Schedule of Tax Computation, with a column for each spouse. Line 17 of the
+; instructions (page 7): when line 16 is positive in both columns, each column
+; has its own first $10,000; when one is negative, the two are netted and the
+; net taxed in column A; when both are negative there is no tax. Every other
+; filing status has column A alone, with the spouse's taxable income zero.
 (defworksheet ms-tax-computation
   ((y MississippiYear)
-   (taxable Money))
+   (taxable Money)
+   (spouse-taxable Money))
   Money
   :cite ((law "Miss. Code Ann." "27-7-5"))
-  (line 1 "First $10,000 of taxable income, at 0%"
-        (min (clamp-zero taxable) (. y 'zero_bracket)))
-  (line 2 "Remaining balance, at 4.4%"
-        (clamp-zero (- taxable line1)))
-  (line 4 "Total income tax"
-        (round-dollar (/ (* line2 (int-to-float (. y 'rate_bp))) 10000.0)))
+  (bind both (all-of (> taxable #usd"0.00") (> spouse-taxable #usd"0.00")))
+  (bind a (if both taxable (clamp-zero (+ taxable spouse-taxable))))
+  (bind b (if both spouse-taxable #usd"0.00"))
+  (line "1A" "First $10,000 of taxable income, column A, at 0%" (min a (. y 'zero_bracket)))
+  (line "1B" "First $10,000 of taxable income, column B, at 0%" (min b (. y 'zero_bracket)))
+  (line "2A" "Remaining balance, column A" (clamp-zero (- a line1A)))
+  (line "2B" "Remaining balance, column B" (clamp-zero (- b line1B)))
+  (line 4 "Total income tax: columns A and B of line 2 at 4.4%"
+        (round-dollar (/ (* (+ line2A line2B) (int-to-float (. y 'rate_bp))) 10000.0)))
   (result line4))
+
+; One person's wages, taxable interest and ordinary dividends, from the
+; documents in their name.
+(def ms-person-interest ((docs ret/Documents) (id String)) Money
+  (sum (fn ((d ret/Form1099INTDocument)) Money
+         (if (is (. d 'person) id) (net-1099-int-taxable d) #usd"0.00"))
+       (. docs 'interest)))
+
+(def ms-person-dividends ((docs ret/Documents) (id String)) Money
+  (sum (fn ((d ret/Form1099DIVDocument)) Money
+         (if (is (. d 'person) id) (net-1099-div-ordinary d) #usd"0.00"))
+       (. docs 'dividends)))
+
+; Column B's part of a federal amount: the amount times the spouse's share of
+; the two spouses' document amounts behind it, to the whole dollar.
+(def ms-spouse-split ((amount Money) (yours Money) (spouse Money)) Money
+  :cite ((law "Miss. Code Ann." "27-7-5"))
+  (if (<= (+ yours spouse) #usd"0.00")
+      #usd"0.00"
+      (round-dollar (/ (* amount (money-to-float spouse)) (money-to-float (+ yours spouse))))))
+
+; The part of the deduction and exemption, lines 14 and 15 together, put in
+; column A. A couple filing combined may divide both as they choose
+; (instructions pages 5 and 7). The rules take them off the larger column until the
+; two are level, then split the rest evenly. Level columns use both
+; $10,000 zero-rate amounts, so no other division leaves less tax.
+(def ms-column-a-allowance ((total Money) (agi-a Money) (agi-b Money)) Money
+  :cite ((law "Miss. Code Ann." "27-7-17") (law "Miss. Code Ann." "27-7-21"))
+  (withs (gap (- agi-a agi-b)
+          lead (min total (clamp-zero (if (>= gap #usd"0.00") gap (- #usd"0.00" gap))))
+          half (round-dollar (/ (- total lead) 2.0)))
+    (if (>= gap #usd"0.00")
+        (+ lead half)
+        (- total (+ lead half)))))
 
 ; Form 80-105, Mississippi Resident Individual Income Tax Return.
 (defform ms-form-80105
@@ -63,6 +106,10 @@
   (bind f (. fed-ret 'forms.form_1040))
   (bind has-s1 (has? (. fed-ret 'forms) 'schedule_1))
   (bind s1 (. fed-ret 'forms.schedule_1))
+  (bind combined (is status 'ms80105/FILING_STATUS_MARRIED_JOINT_OR_COMBINED))
+  (bind you (. hh 'taxpayer.id))
+  (bind sp (. hh 'spouse.id))
+  (bind split (all-of combined (!= sp "")))
   (bind dependents (state-dependent-count hh tax-year))
   (bind boxes (+ (state-senior-count hh fed-status tax-year) (state-blind-count hh fed-status)))
   (set :tax_year tax-year)
@@ -72,7 +119,13 @@
   (set :additional_exemptions (+ dependents boxes))
 
   (part "Page 2: Income"
-    (line "38A" "Wages, salaries, tips, etc." (. f 'total_wages) :field taxpayer_wages)
+    (line "38B" "Wages, salaries, tips, etc., spouse"
+          (if split
+              (ms-spouse-split (. f 'total_wages)
+                               (w2-wages-for-person docs you) (w2-wages-for-person docs sp))
+              #usd"0.00")
+          :field spouse_wages)
+    (line "38A" "Wages, salaries, tips, etc." (- (. f 'total_wages) line38B) :field taxpayer_wages)
     (line "39A" "Business income (loss)"
           (if has-s1 (. s1 'business_income_or_loss) #usd"0.00") :field taxpayer_business_income)
     (line "40A" "Capital gain (loss)" (. f 'capital_gain_or_loss) :field taxpayer_capital_gain)
@@ -81,8 +134,20 @@
           :field taxpayer_rents_royalties_partnerships)
     (line "42A" "Farm income (loss)"
           (if has-s1 (. s1 'farm_income_or_loss) #usd"0.00") :field taxpayer_farm_income)
-    (line "43A" "Interest income" (. f 'taxable_interest) :field taxpayer_interest_income)
-    (line "44A" "Dividend income" (. f 'ordinary_dividends) :field taxpayer_dividend_income)
+    (line "43B" "Interest income, spouse"
+          (if split
+              (ms-spouse-split (. f 'taxable_interest)
+                               (ms-person-interest docs you) (ms-person-interest docs sp))
+              #usd"0.00")
+          :field spouse_interest_income)
+    (line "43A" "Interest income" (- (. f 'taxable_interest) line43B) :field taxpayer_interest_income)
+    (line "44B" "Dividend income, spouse"
+          (if split
+              (ms-spouse-split (. f 'ordinary_dividends)
+                               (ms-person-dividends docs you) (ms-person-dividends docs sp))
+              #usd"0.00")
+          :field spouse_dividend_income)
+    (line "44A" "Dividend income" (- (. f 'ordinary_dividends) line44B) :field taxpayer_dividend_income)
     (line "45A" "Alimony received"
           (if has-s1 (. s1 'alimony_received) #usd"0.00") :field taxpayer_alimony_received)
     ; Qualified retirement plan distributions and social security are exempt
@@ -99,7 +164,9 @@
           :field taxpayer_other_income)
     (line "49A" "Total income: add lines 38 through 48"
           (+ line38A line39A line40A line41A line42A line43A line44A line45A line46A line47A line48A)
-          :field taxpayer_total_income))
+          :field taxpayer_total_income)
+    (line "49B" "Total income, spouse: add lines 38 through 48" (+ line38B line43B line44B)
+          :field spouse_total_income))
 
   (part "Page 2: Adjustments"
     (line "50A" "Payments to IRA"
@@ -130,7 +197,9 @@
           (+ line50A line51A line52A line53A line54A line55A line58A line59A line61A)
           :field taxpayer_total_adjustments)
     (line "66A" "Mississippi adjusted gross income: line 49 minus line 65"
-          (- line49A line65A) :field taxpayer_adjusted_gross_income))
+          (- line49A line65A) :field taxpayer_adjusted_gross_income)
+    (line "66B" "Mississippi adjusted gross income, spouse: line 49 minus line 65"
+          line49B :field spouse_adjusted_gross_income))
 
   (part "Exemptions"
     (line 10 "Line 9 times $1,500"
@@ -142,19 +211,31 @@
   (part "Mississippi Income Tax"
     (line "13A" "Mississippi adjusted gross income, from line 66" line66A
           :field taxpayer_adjusted_gross_income_on_page_1)
+    (line "13B" "Mississippi adjusted gross income, spouse, from line 66" line66B
+          :field spouse_adjusted_gross_income_on_page_1)
     (bind standard (ms-standard-deduction y status))
     (bind itemized (clamp-zero (. ms-in 'itemized_deductions)))
-    (line "14A" "Standard or itemized deductions" (max standard itemized)
+    (bind deduction (max standard itemized))
+    (bind exemption (if (is status 'ms80105/FILING_STATUS_MARRIED_FILING_SEPARATELY)
+                        (round-dollar (/ line12 2.0))
+                        line12))
+    (bind allowance-a (if split
+                          (ms-column-a-allowance (+ deduction exemption) line13A line13B)
+                          (+ deduction exemption)))
+    (line "14A" "Standard or itemized deductions" (min deduction allowance-a)
           :field taxpayer_deductions)
+    (line "14B" "Standard or itemized deductions, spouse: the rest of the deduction"
+          (- deduction line14A) :field spouse_deductions)
     (line "15A" "Exemptions, from line 12; half if married filing separately"
-          (if (is status 'ms80105/FILING_STATUS_MARRIED_FILING_SEPARATELY)
-              (round-dollar (/ line12 2.0))
-              line12)
-          :field taxpayer_exemptions)
+          (- allowance-a line14A) :field taxpayer_exemptions)
+    (line "15B" "Exemptions, spouse: the rest of line 12" (- exemption line15A)
+          :field spouse_exemptions)
     (line "16A" "Mississippi taxable income: line 13 minus lines 14 and 15"
           (- line13A line14A line15A) :field taxpayer_taxable_income)
+    (line "16B" "Mississippi taxable income, spouse: line 13 minus lines 14 and 15"
+          (- line13B line14B line15B) :field spouse_taxable_income)
     (line 17 "Income tax due, from the Schedule of Tax Computation"
-          (ms-tax-computation y line16A) :field income_tax)
+          (ms-tax-computation y line16A line16B) :field income_tax)
     (line 18 "Credit for tax paid to another state" #usd"0.00"
           :field credit_for_tax_paid_to_other_states)
     (line 19 "Other credits, from Form 80-401" #usd"0.00" :field other_credits)
@@ -192,9 +273,9 @@
 (def ms-diagnostics ((form ms80105/Form80105) (fed-ret ret/FederalReturn)) (Slice ret/Diagnostic)
   :cite ((law "Miss. Code Ann." "27-7-5"))
   (append
-    (if (is (. form 'filing_status) 'ms80105/FILING_STATUS_MARRIED_JOINT_OR_COMBINED)
-        [(state-info "MS_COMBINED_RETURN_NOT_MODELED"
-           "The return is prepared as a joint return with all income in column A. When both spouses have income, a combined return, with each spouse's income in their own column, gives each spouse the untaxed first $10,000 and may cost less."
+    (if (> (. form 'spouse_total_income) #usd"0.00")
+        [(state-info "MS_COMBINED_RETURN_SPLIT"
+           "The return is prepared as a combined return. Wages, interest and dividends are in the column of the spouse whose documents they are; other income and the adjustments are in column A."
            "Miss. Code Ann. § 27-7-5")]
         ((inst empty-slice ret/Diagnostic)))
     (if (> (+ (. fed-ret 'forms.form_1040.pensions_and_annuities_taxable)
@@ -221,8 +302,8 @@
       (withs (y (ms-year tax-year)
               status (. fed-ret 'summary.filing_status)
               form (ms-form-80105 y inputs ms-in fed-ret tax-year)
-              agi (. form 'taxpayer_adjusted_gross_income)
-              taxable (. form 'taxpayer_taxable_income)
+              agi (+ (. form 'taxpayer_adjusted_gross_income) (. form 'spouse_adjusted_gross_income))
+              taxable (+ (. form 'taxpayer_taxable_income) (. form 'spouse_taxable_income))
               tax (. form 'total_tax)
               diagnostics (ms-diagnostics form fed-ret))
         (proto 'ret/MississippiReturn
@@ -230,15 +311,16 @@
           :summary (proto 'ret/Summary
                      :jurisdiction "MS"
                      :filing_status status
-                     :total_income (. form 'taxpayer_total_income)
+                     :total_income (+ (. form 'taxpayer_total_income) (. form 'spouse_total_income))
                      :adjusted_gross_income agi
-                     :total_deductions (+ (. form 'taxpayer_deductions) (. form 'taxpayer_exemptions))
+                     :total_deductions (+ (. form 'taxpayer_deductions) (. form 'taxpayer_exemptions)
+                                          (. form 'spouse_deductions) (. form 'spouse_exemptions))
                      :taxable_income (clamp-zero taxable)
                      :total_tax tax
                      :total_payments_and_refundable_credits (. form 'total_payments)
                      :refund (. form 'refund)
                      :amount_owed (. form 'amount_owed)
                      :effective_tax_rate (state-effective-rate tax agi)
-                     :marginal_ordinary_rate (if (> taxable (. y 'zero_bracket)) 0.044 0.0))
+                     :marginal_ordinary_rate (if (> (. form 'income_tax) #usd"0.00") 0.044 0.0))
           :diagnostics diagnostics
           :forms (proto 'facts/MississippiReturn :form_80105 form)))))

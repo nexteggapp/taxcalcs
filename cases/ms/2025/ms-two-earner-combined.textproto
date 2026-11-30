@@ -1,0 +1,91 @@
+# proto-file: cases/v1/case.proto
+# proto-message: nexteggapp.taxcalcs.cases.v1.TestCase
+
+id: "ms-two-earner-combined"
+title: "Two-earner couple, wages $64,000 and $238,000, on a combined return"
+tags: ["combined-return", "wages"]
+origin {
+  kind: ORIGIN_KIND_CONSTRUCTED
+  note: "The two-earner household of issue #113, from the PolicyEngine-US comparison."
+}
+
+inputs {
+  schema_version: 1
+  tax_year: 2025
+  federal {
+    household {
+      marital_status: MARITAL_STATUS_MARRIED
+      taxpayer {
+        id: "ann"
+        first_name: "ann"
+        date_of_birth { year: 1980 month: 2 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+      spouse {
+        id: "bob"
+        first_name: "bob"
+        date_of_birth { year: 1979 month: 7 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+    }
+    elections { filing_status: FILING_STATUS_ELECTION_MARRIED_FILING_JOINTLY }
+    documents {
+      w2s {
+        id: "w2-ann"
+        person: "ann"
+        form { wages_tips_other_compensation { currency: "USD" minor: 6400000 } }
+      }
+      w2s {
+        id: "w2-bob"
+        person: "bob"
+        form { wages_tips_other_compensation { currency: "USD" minor: 23800000 } }
+      }
+    }
+  }
+  states { state: "MS" ms {} }
+}
+
+expected {
+  form: "fed-form-1040" line: "11a" cents: 30200000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "us-irs-form-1040-2025" anchor: "line-11a" }
+  working { what: "Wages only" arithmetic: "64,000 + 238,000 = 302,000" }
+}
+expected {
+  form: "ms-form-80105" line: "38A" cents: 6400000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ms-dor-form-80-100-instructions-2025" page: 6 }
+  working { what: "A combined return puts each spouse's income in their own column; the taxpayer's wages in column A" arithmetic: "64,000" }
+}
+expected {
+  form: "ms-form-80105" line: "38B" cents: 23800000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ms-dor-form-80-100-instructions-2025" page: 6 }
+  working { what: "The spouse's wages in column B" arithmetic: "238,000" }
+}
+expected {
+  form: "ms-form-80105" line: "13A" cents: 6400000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ms-dor-form-80-105-2025" anchor: "line-13a" }
+  working { what: "Line 66A: wages, no adjustments" arithmetic: "64,000" }
+}
+expected {
+  form: "ms-form-80105" line: "13B" cents: 23800000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ms-dor-form-80-100-instructions-2025" page: 6 }
+  working { what: "Line 66B: wages, no adjustments" arithmetic: "238,000" }
+}
+expected {
+  form: "ms-form-80105" line: "17" cents: 1167800
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ms-dor-form-80-100-instructions-2025" anchor: "schedule-of-tax-computation" }
+  working { what: "Lines 14 and 15: the $4,600 standard deduction and $12,000 exemption, divided between the columns in any way" arithmetic: "302,000 - 4,600 - 12,000 = 285,400" source { id: "ms-dor-form-80-100-instructions-2025" anchor: "filing-status-table" } }
+  working { what: "Both columns of line 16 stay above $10,000 under any division, so each has its own first $10,000 at 0% (line 17, page 7)" arithmetic: "285,400 - 2 x 10,000 = 265,400" source { id: "ms-dor-form-80-100-instructions-2025" page: 7 } }
+  working { what: "Remaining balance at 4.4%" arithmetic: "265,400 x 0.044 = 11,677.60, so 11,678" }
+}
+expected {
+  form: "ms-form-80105" line: "23" cents: 1167800
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ms-dor-form-80-105-2025" anchor: "line-23" }
+  working { what: "Line 17; no credits, use tax or catastrophe savings tax" arithmetic: "11,678" }
+}
