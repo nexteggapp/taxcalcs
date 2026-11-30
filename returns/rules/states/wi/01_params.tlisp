@@ -25,7 +25,7 @@
   (deduction_phase_rate_separate Int)
   (deduction_phase_rate_hoh Int)
   ; Below this taxable income the tax comes from the Tax Table, figured on
-  ; the middle of each $100 row; at or above it, from the Tax Computation
+  ; the middle of each row; at or above it, from the Tax Computation
   ; Worksheet.
   (tax_table_limit Money))
 
@@ -73,6 +73,15 @@
    (StateBracket #usd"9790.00"   #usd"33650.00"      440)
    (StateBracket #usd"33650.00"  #usd"215530.00"     530)
    (StateBracket #usd"215530.00" #usd"9999999999.00" 765)])
+
+; The 2025 Tax Table's rows: $0-20 and $20-40, then $40-100, then $100 wide.
+; Each prints the rate schedule's tax on the row's middle, rounded to the
+; dollar.
+(deffigure wi-tax-table-rows-2025 (Slice TableRun) 2025
+  :src wi-dor-form-1-instructions-2025 :at tax-table
+  [(TableRun #usd"0.00"   #usd"20.00")
+   (TableRun #usd"40.00"  #usd"60.00")
+   (TableRun #usd"100.00" #usd"100.00")])
 
 ; Whether Wisconsin published figures cover this year.
 (def wi-has-year? ((tax-year Int)) Bool
