@@ -4,7 +4,8 @@
 ; Arkansas does not start from federal adjusted gross income: it lists each
 ; kind of income as Arkansas counts it, taken here from the prepared federal
 ; return. Social security, military pay and military retirement are left out,
-; and the first $6,000 of pension and IRA income is excluded.
+; and the first $6,000 of each person's pension and IRA income is excluded:
+; on a joint return the spouse's goes on line 18B with its own exemption.
 ;
 ; Only column A is modelled, so filing status 4 (married filing separately on
 ; the same return) is not. The rules take the standard deduction and the
@@ -28,6 +29,16 @@
                 (if (<= (. row 'floor) ti) (. row 'tax) acc))
               #usd"0.00"
               ar-regular-table-2025))))
+
+; The taxable employer pension and qualified IRA income one person's Forms
+; 1099-R add to Form 1040 lines 4b and 5b.
+(def ar-person-retirement-income ((docs ret/Documents) (person String) (tax-year Int)) Money
+  :cite ((doc "ar-dfa-form-ar1000f-instructions-2025" "line-18b"))
+  (sum (fn ((d ret/Form1099RDocument)) Money
+         (if (is (. d 'person) person)
+             (+ (ira-doc-taxable-amount d) (pension-doc-taxable-amount d tax-year))
+             #usd"0.00"))
+       (. docs 'retirement_distributions)))
 
 ; Diagnostics for Arkansas returns: the parts of the return not modelled.
 (def ar-diagnostics ((fed-ret ret/FederalReturn)) (Slice ret/Diagnostic)
@@ -88,11 +99,22 @@
     (line 15 "Other gains or losses" (. s1 'other_gains_or_losses) :field other_gains)
     (line 16 "Nonqualified IRA distributions and taxable annuities" #usd"0.00"
           :field nonqualified_ira_distributions_and_annuities)
+    ; Lines 18A and 18B split the federal lines 4b and 5b by whose Form 1099-R
+    ; it is. The spouse's share is taken from the spouse's own 1099-Rs and the
+    ; taxpayer's is the rest, so the two lines add up to the federal total.
+    (bind spouse-retirement
+          (if joint
+              (ar-person-retirement-income docs (. hh 'spouse.id) tax-year)
+              #usd"0.00"))
+    (bind retirement (+ (. f1040 'pensions_and_annuities_taxable)
+                        (. f1040 'ira_distributions_taxable)))
     (line "18A" "Employer pension plans and qualified IRAs: taxable less $6,000"
-          (clamp-zero (- (+ (. f1040 'pensions_and_annuities_taxable)
-                            (. f1040 'ira_distributions_taxable))
+          (clamp-zero (- (clamp-zero (- retirement spouse-retirement))
                          (. y 'retirement_exclusion)))
           :field primary_taxable_retirement_income)
+    (line "18B" "Spouse's employer pension plans and qualified IRAs: taxable less $6,000"
+          (clamp-zero (- (min spouse-retirement retirement) (. y 'retirement_exclusion)))
+          :field spouse_taxable_retirement_income)
     (line 19 "Rents, royalties, partnerships, estates, trusts"
           (. s1 'rental_royalty_partnership_s_corp_trust)
           :field rents_royalties_partnerships_estates_trusts)
@@ -101,7 +123,7 @@
           :field unemployment_compensation)
     (line 22 "Other income from Form AR-OI" (. ar-in 'other_income) :field other_income)
     (line 23 "Total income: add lines 8 through 22"
-          (+ line8 line10 line11 line12 line13 line14 line15 line16 line18A
+          (+ line8 line10 line11 line12 line13 line14 line15 line16 line18A line18B
              line19 line20 line21 line22)
           :field total_income)
     (line 24 "Total adjustments from Form AR1000ADJ" (. ar-in 'adjustments)

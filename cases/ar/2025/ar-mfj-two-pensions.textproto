@@ -1,0 +1,118 @@
+# proto-file: cases/v1/case.proto
+# proto-message: nexteggapp.taxcalcs.cases.v1.TestCase
+
+id: "ar-mfj-two-pensions"
+title: "Married couple over 65, each with a pension, filing jointly"
+tags: ["pension", "retirement-exemption", "married-filing-jointly", "seniors"]
+origin {
+  kind: ORIGIN_KIND_CONSTRUCTED
+  note: "Cross-model household ar-5: taxpayer aged 72 with a $22,000 pension and $1,050 of interest, spouse aged 78 with a $55,000 pension and $1,220 of interest."
+}
+note: "Each spouse's pension goes on its own line, 18A or 18B, less its own $6,000 exemption (issue 117)."
+
+inputs {
+  schema_version: 1
+  tax_year: 2025
+  federal {
+    household {
+      marital_status: MARITAL_STATUS_MARRIED
+      taxpayer {
+        id: "ann"
+        first_name: "ann"
+        date_of_birth { year: 1953 month: 6 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+      spouse {
+        id: "ben"
+        first_name: "ben"
+        date_of_birth { year: 1947 month: 6 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+    }
+    elections { filing_status: FILING_STATUS_ELECTION_MARRIED_FILING_JOINTLY }
+    documents {
+      interest {
+        id: "int_0"
+        person: "ann"
+        form { interest_income { currency: "USD" minor: 105000 } }
+      }
+      interest {
+        id: "int_1"
+        person: "ben"
+        form { interest_income { currency: "USD" minor: 122000 } }
+      }
+      retirement_distributions {
+        id: "r_0"
+        person: "ann"
+        form {
+          gross_distribution { currency: "USD" minor: 2200000 }
+          taxable_amount { currency: "USD" minor: 2200000 }
+        }
+      }
+      retirement_distributions {
+        id: "r_1"
+        person: "ben"
+        form {
+          gross_distribution { currency: "USD" minor: 5500000 }
+          taxable_amount { currency: "USD" minor: 5500000 }
+        }
+      }
+    }
+  }
+  states { state: "AR" ar {} }
+}
+
+expected {
+  form: "ar-form-ar1000f" line: "7A" cents: 11600
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ar-dfa-form-ar1000f-instructions-2025" anchor: "line-7a" }
+  working { what: "Four boxes: taxpayer, spouse, and each spouse 65 or older, at $29 each" arithmetic: "4 x 29 = 116" }
+}
+expected {
+  form: "ar-form-ar1000f" line: "10" cents: 227000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ar-dfa-form-ar1000f-2025" anchor: "line-10" }
+  working { what: "Both spouses' interest" arithmetic: "1,050 + 1,220 = 2,270" }
+}
+expected {
+  form: "ar-form-ar1000f" line: "18A" cents: 1600000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ar-dfa-form-ar1000f-instructions-2025" anchor: "line-18a" }
+  working { what: "The taxpayer's taxable pension less the $6,000 exemption" arithmetic: "22,000 - 6,000 = 16,000" source { id: "ar-dfa-form-ar1000f-instructions-2025" page: 13 } }
+}
+expected {
+  form: "ar-form-ar1000f" line: "18B" cents: 4900000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ar-dfa-form-ar1000f-instructions-2025" anchor: "line-18b" }
+  working { what: "Filing status 2: the spouse's taxable pension goes on line 18B, less the spouse's own $6,000 exemption" arithmetic: "55,000 - 6,000 = 49,000" source { id: "ar-dfa-form-ar1000f-instructions-2025" page: 13 } }
+}
+expected {
+  form: "ar-form-ar1000f" line: "25" cents: 6727000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ar-dfa-form-ar1000f-2025" anchor: "line-25" }
+  working { what: "Lines 10, 18A and 18B; no adjustments" arithmetic: "2,270 + 16,000 + 49,000 = 67,270" }
+}
+expected {
+  form: "ar-form-ar1000f" line: "27" cents: 494000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ar-dfa-form-ar1000f-instructions-2025" anchor: "line-27" }
+  working { what: "The $2,470 standard deduction for each spouse" arithmetic: "2 x 2,470 = 4,940" source { id: "ar-dfa-form-ar1000f-instructions-2025" page: 14 } }
+}
+expected {
+  form: "ar-form-ar1000f" line: "28" cents: 6233000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ar-dfa-form-ar1000f-2025" anchor: "line-28" }
+  working { what: "Line 25 less line 27" arithmetic: "67,270 - 4,940 = 62,330" }
+}
+expected {
+  form: "ar-form-ar1000f" line: "29" cents: 201200
+  provenance: PROVENANCE_PUBLISHED_TABLE
+  source { id: "ar-dfa-form-ar1000f-instructions-2025" page: 33 }
+  working { what: "The 2025 Regular Income Tax Table row $62,300 to $62,400" arithmetic: "2,012" source { id: "ar-dfa-form-ar1000f-instructions-2025" page: 33 } }
+}
+expected {
+  form: "ar-form-ar1000f" line: "38" cents: 189600
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "ar-dfa-form-ar1000f-2025" anchor: "line-38" }
+  working { what: "Line 29 less the personal tax credits" arithmetic: "2,012 - 116 = 1,896" }
+}
