@@ -103,7 +103,8 @@ func want(t *testing.T, label string, got *commonv1.Money, want money.USCents) {
 // removed, and now frozen. The Oregon federal tax subtraction is the one the
 // Go rules gave on the federal liability these rules' Form 1040 reports. The
 // California tax was refrozen when Form 540 line 31 moved to the tax table
-// and whole dollars (issues 91 and 92).
+// and whole dollars (issues 91 and 92), and the Oregon tax when line 20 moved
+// to the printed tax tables and rate charts (issue 109).
 type goCalculators struct {
 	Status string           `json:"status"`
 	Wages  int64            `json:"wages"`

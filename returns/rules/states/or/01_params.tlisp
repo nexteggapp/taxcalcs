@@ -106,6 +106,62 @@
       or-chart-s-2025
       or-chart-j-2025))
 
+; The 2025 Tax Tables, for taxable income under $50,000. Rows run from one
+; figure to less than the next: $0-$20, $20-$50, $50-$100, then $100 wide.
+; Each prints the brackets' tax on the row's middle, each bracket rounded to
+; the dollar as the charts round them.
+(deffigure or-tax-table-rows-2025 (Slice TableRun) 2025
+  :src or-dor-form-or-40-instructions-2025 :at tax-tables
+  [(TableRun #usd"0.00"   #usd"20.00")
+   (TableRun #usd"20.00"  #usd"30.00")
+   (TableRun #usd"50.00"  #usd"50.00")
+   (TableRun #usd"100.00" #usd"100.00")])
+
+(deffigure or-tax-table-ceiling-2025 Money 2025
+  :src or-dor-form-or-40-instructions-2025 :at tax-tables
+  #usd"50000.00")
+
+; One row of a tax rate chart: over the floor, the base plus the rate on the
+; excess. The first row of each chart starts at $50,000 itself.
+(defstruct OregonChartRow
+  (over Money)
+  (base Money)
+  (rate_bp Int))
+
+; The 2025 Tax rate charts from $50,000, with their whole-dollar bases. Chart S
+; is for a single or separate filer, chart J for the other statuses.
+(deffigure or-rate-chart-s-2025 (Slice OregonChartRow) 2025
+  :src or-dor-form-or-40-instructions-2025 :at tax-rate-charts
+  [(OregonChartRow #usd"50000.00"  #usd"4065.00"  875)
+   (OregonChartRow #usd"125000.00" #usd"10627.00" 990)])
+
+(deffigure or-rate-chart-j-2025 (Slice OregonChartRow) 2025
+  :src or-dor-form-or-40-instructions-2025 :at tax-rate-charts
+  [(OregonChartRow #usd"50000.00"  #usd"3756.00"  875)
+   (OregonChartRow #usd"250000.00" #usd"21256.00" 990)])
+
+; Form OR-40 line 20. Under $50,000 it is the tax table, which prints the tax
+; on the middle of the row. From $50,000 it is the rate chart: the row's
+; whole-dollar base plus the rate on the excess, rounded to the dollar. The
+; charts' bases round the lower brackets once, so at the top of a chart's
+; first row they give $1 more than rounding each bracket would.
+(def or-tax ((tax-year Int) (status fed/FilingStatus) (taxable Money)) Money
+  :cite ((law "Or. Rev. Stat." "316.037"))
+  (withs (ti (clamp-zero taxable)
+          single (or (is status 'fed/FILING_STATUS_SINGLE)
+                     (is status 'fed/FILING_STATUS_MARRIED_FILING_SEPARATELY))
+          chart (if single or-rate-chart-s-2025 or-rate-chart-j-2025))
+    (if (< ti or-tax-table-ceiling-2025)
+        (state-bracket-tax (or-chart tax-year status)
+                           (state-table-midpoint or-tax-table-rows-2025 ti) true)
+        (withs (row (fold (fn ((acc OregonChartRow) (r OregonChartRow)) OregonChartRow
+                            (if (> ti (. r 'over)) r acc))
+                          (elt chart 0)
+                          chart))
+          (round-dollar
+            (+ (. row 'base)
+               (/ (* (- ti (. row 'over)) (int-to-float (. row 'rate_bp))) 10000.0)))))))
+
 ; Or. Rev. Stat. § 316.680(1)(b): the most of the federal tax liability that may be
 ; subtracted, by federal AGI. Each step applies from its floor upward.
 (defstruct SubtractionStep

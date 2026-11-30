@@ -7,7 +7,7 @@
 // income, on the target, and checks it lands there before reading line 20.
 // Where the subtraction steps down and no whole-dollar wages land on an
 // income, the test figures line 20 as the rules do, through
-// Engine.Evaluator.Call: state-bracket-tax on the or-chart rows. The
+// Engine.Evaluator.Call: or-tax, the function line 20 calls. The
 // expected figure comes only from the TSV files under
 // sources/tables/or/2025.
 package or
@@ -63,13 +63,9 @@ func newFigure(t *testing.T) tablefile.Figure {
 		if tax, ok := solve(t, status, income, &offset, prepare); ok {
 			return tax
 		}
-		rows, err := e.Evaluator.Call("or-chart", eval.IntVal{V: 2025}, eval.SymbolVal{Package: "fed", Name: fedStatus[status]})
+		v, err := e.Evaluator.Call("or-tax", eval.IntVal{V: 2025}, eval.SymbolVal{Package: "fed", Name: fedStatus[status]}, eval.NewMoneyCents(income*100))
 		if err != nil {
-			t.Fatal(err)
-		}
-		v, err := e.Evaluator.Call("state-bracket-tax", rows, eval.NewMoneyCents(income*100), eval.BoolVal{V: true})
-		if err != nil {
-			t.Fatalf("%s at %d: state-bracket-tax: %v", status, income, err)
+			t.Fatalf("%s at %d: or-tax: %v", status, income, err)
 		}
 		return v.(eval.MoneyVal).Cents()
 	}
