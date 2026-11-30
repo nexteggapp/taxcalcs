@@ -1,0 +1,66 @@
+# proto-file: cases/v1/case.proto
+# proto-message: nexteggapp.taxcalcs.cases.v1.TestCase
+
+id: "sc-single-standard-deduction-addback"
+title: "Single filer taking the federal standard deduction, wages $200,000"
+tags: ["wages", "standard-deduction", "conformity", "additions"]
+origin {
+  kind: ORIGIN_KIND_CONSTRUCTED
+  note: "Cross-model household sc-0: single, aged 54, wages $200,000 and interest $4,992."
+}
+note: "South Carolina conforms to the Internal Revenue Code as amended through December 31, 2024, so line e adds back the 2025 increase in the federal standard deduction (issue 116)."
+
+inputs {
+  schema_version: 1
+  tax_year: 2025
+  federal {
+    household {
+      marital_status: MARITAL_STATUS_NEVER_MARRIED
+      taxpayer {
+        id: "cy"
+        first_name: "cy"
+        date_of_birth { year: 1971 month: 6 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+    }
+    elections { filing_status: FILING_STATUS_ELECTION_SINGLE }
+    documents {
+      w2s {
+        id: "w2_0"
+        person: "cy"
+        form { wages_tips_other_compensation { currency: "USD" minor: 20000000 } }
+      }
+      interest {
+        id: "int_0"
+        person: "cy"
+        form { interest_income { currency: "USD" minor: 499200 } }
+      }
+    }
+  }
+  states { state: "SC" sc {} }
+}
+
+expected {
+  form: "sc-form-sc1040" line: "1" cents: 18924200
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "sc-dor-sc1040-2025" anchor: "line-1" }
+  working { what: "Federal taxable income: wages and interest less the 2025 single standard deduction" arithmetic: "200,000 + 4,992 - 15,750 = 189,242" }
+}
+expected {
+  form: "sc-form-sc1040" line: "e" cents: 75000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "sc-dor-sc1040-instructions-2025" anchor: "line-e" }
+  working { what: "SC Information Letter #26-4 (Revised), item 1: South Carolina has not adopted the 2025 standard deduction increase, $750 for a single filer; the 2025 single amount less the amount before the amendment, Rev. Proc. 2024-40 section 3.15" arithmetic: "15,750 - 15,000 = 750" source { id: "sc-dor-il-26-4-2025" anchor: "item-1" } }
+}
+expected {
+  form: "sc-form-sc1040" line: "5" cents: 18999200
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "sc-dor-sc1040-2025" anchor: "line-5" }
+  working { what: "Line 1 plus line e; no subtractions apply" arithmetic: "189,242 + 750 = 189,992" }
+}
+expected {
+  form: "sc-form-sc1040" line: "6" cents: 1075800
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "sc-dor-sc1040-tax-tables-2025" anchor: "tax-rate-schedule" }
+  working { what: "The 2025 Tax Rate Schedule: line 5 at 6% less $642, to the whole dollar" arithmetic: "189,992 x 0.06 - 642 = 10,757.52, so 10,758" source { id: "sc-dor-sc1040-tax-tables-2025" page: 4 } }
+}

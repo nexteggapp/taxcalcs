@@ -1,0 +1,78 @@
+# proto-file: cases/v1/case.proto
+# proto-message: nexteggapp.taxcalcs.cases.v1.TestCase
+
+id: "sc-mfj-seniors-schedule-1a-addback"
+title: "Married couple aged 67 filing jointly, wages $80,000, with the federal senior deduction"
+tags: ["wages", "standard-deduction", "schedule-1a", "seniors", "conformity", "additions"]
+origin { kind: ORIGIN_KIND_CONSTRUCTED }
+note: "Line e adds back the 2025 increase in the joint standard deduction and the two $6,000 Schedule 1-A deductions for filers 65 or older, which come from Code amendments after December 31, 2024 (issue 116)."
+
+inputs {
+  schema_version: 1
+  tax_year: 2025
+  federal {
+    household {
+      marital_status: MARITAL_STATUS_MARRIED
+      taxpayer {
+        id: "dee"
+        first_name: "dee"
+        date_of_birth { year: 1958 month: 3 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+      spouse {
+        id: "eli"
+        first_name: "eli"
+        date_of_birth { year: 1958 month: 9 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+    }
+    elections { filing_status: FILING_STATUS_ELECTION_MARRIED_FILING_JOINTLY }
+    documents {
+      w2s {
+        id: "w2_0"
+        person: "dee"
+        form { wages_tips_other_compensation { currency: "USD" minor: 6000000 } }
+      }
+      w2s {
+        id: "w2_1"
+        person: "eli"
+        form { wages_tips_other_compensation { currency: "USD" minor: 2000000 } }
+      }
+    }
+  }
+  states { state: "SC" sc {} }
+}
+
+expected {
+  form: "sc-form-sc1040" line: "1" cents: 3330000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "sc-dor-sc1040-2025" anchor: "line-1" }
+  working { what: "Federal standard deduction: $31,500 joint plus $1,600 for each spouse 65 or older" arithmetic: "31,500 + 2 x 1,600 = 34,700" }
+  working { what: "Schedule 1-A: $6,000 for each spouse 65 or older, modified AGI $80,000 under the $150,000 phase-out" arithmetic: "2 x 6,000 = 12,000" }
+  working { what: "Federal taxable income" arithmetic: "80,000 - 34,700 - 12,000 = 33,300" }
+}
+expected {
+  form: "sc-form-sc1040" line: "e" cents: 1350000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "sc-dor-sc1040-instructions-2025" anchor: "line-e" }
+  working { what: "SC Information Letter #26-4 (Revised), item 1: the 2025 joint standard deduction increase, $31,500 against $30,000 in Rev. Proc. 2024-40 section 3.15; the $1,600 additional amounts are unchanged" arithmetic: "31,500 - 30,000 = 1,500" source { id: "sc-dor-il-26-4-2025" anchor: "item-1" } }
+  working { what: "Item 2: plus the $6,000 senior deduction for each spouse" arithmetic: "1,500 + 2 x 6,000 = 13,500" source { id: "sc-dor-il-26-4-2025" anchor: "item-2" } }
+}
+expected {
+  form: "sc-form-sc1040" line: "3" cents: 4680000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "sc-dor-sc1040-2025" anchor: "line-3" }
+  working { what: "Line 1 plus line 2" arithmetic: "33,300 + 13,500 = 46,800" }
+}
+expected {
+  form: "sc-form-sc1040" line: "5" cents: 1680000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "sc-dor-sc1040-2025" anchor: "line-5" }
+  working { what: "Less the $15,000 age 65 and older deduction for each spouse, lines q-1 and q-2" arithmetic: "46,800 - 2 x 15,000 = 16,800" source { id: "sc-dor-sc1040-instructions-2025" anchor: "line-q" } }
+}
+expected {
+  form: "sc-form-sc1040" line: "6" cents: 39900
+  provenance: PROVENANCE_PUBLISHED_TABLE
+  source { id: "sc-dor-sc1040-tax-tables-2025" page: 1 }
+  working { what: "The 2025 tax table row $16,800 to $16,900" arithmetic: "399" source { id: "sc-dor-sc1040-tax-tables-2025" page: 1 } }
+}

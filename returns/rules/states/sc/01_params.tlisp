@@ -27,7 +27,14 @@
   (retirement_deduction_under_65 Money)
   (retirement_deduction_65_or_older Money)
   ; S.C. Code § 12-6-1170: the age 65 and older deduction
-  (age_65_deduction Money))
+  (age_65_deduction Money)
+  ; Rev. Proc. 2024-40 § 3.15: the 2025 basic standard deduction under the
+  ; Code as amended through December 31, 2024, which South Carolina follows.
+  ; Single and married filing separately share one amount, as do joint and
+  ; surviving spouse.
+  (conformity_standard_deduction_single Money)
+  (conformity_standard_deduction_joint Money)
+  (conformity_standard_deduction_head_of_household Money))
 
 ; South Carolina published figures for 2025.
 (deffigures sc-year-2025 SouthCarolinaYear 2025
@@ -45,7 +52,11 @@
     (dependent_exemption              #usd"4930.00"  :at line-w)
     (retirement_deduction_under_65    #usd"3000.00"  :at line-p)
     (retirement_deduction_65_or_older #usd"10000.00" :at line-p)
-    (age_65_deduction                 #usd"15000.00" :at line-q)))
+    (age_65_deduction                 #usd"15000.00" :at line-q))
+  (from us-irs-rev-proc-2024-40
+    (conformity_standard_deduction_single            #usd"15000.00" :at section-3-15)
+    (conformity_standard_deduction_joint             #usd"30000.00" :at section-3-15)
+    (conformity_standard_deduction_head_of_household #usd"22500.00" :at section-3-15)))
 
 ; Look up South Carolina published figures for the given tax year.
 (def sc-year ((tax-year Int)) SouthCarolinaYear

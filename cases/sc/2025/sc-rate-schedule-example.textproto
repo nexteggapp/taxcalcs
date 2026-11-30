@@ -7,7 +7,7 @@ tags: ["wages", "rate-schedule", "published-example"]
 origin {
   kind: ORIGIN_KIND_CONSTRUCTED
   source { id: "sc-dor-sc1040-tax-tables-2025" page: 4 }
-  note: "Wages of $116,750 less the $15,750 standard deduction put the example's $101,000 on line 5."
+  note: "Wages of $116,000 less the $15,750 standard deduction, plus the $750 line e adds back, put the example's $101,000 on line 5."
 }
 note: "Moved from TestSouthCarolinaPublishedTaxFigures in returns/rules/states/sc_test.go."
 
@@ -44,12 +44,12 @@ inputs {
               currency:  "USD"
             }
             state_income:  {
-              minor:  11675000
+              minor:  11600000
               currency:  "USD"
             }
           }
           wages_tips_other_compensation:  {
-            minor:  11675000
+            minor:  11600000
             currency:  "USD"
           }
           federal_tax_withheld:  {
@@ -72,7 +72,8 @@ expected {
   form: "sc-form-sc1040" line: "5" cents: 10100000
   provenance: PROVENANCE_HAND_WORKED
   source { id: "sc-dor-sc1040-2025" anchor: "line-5" }
-  working { what: "Federal taxable income, wages less the standard deduction" arithmetic: "116,750 - 15,750 = 101,000" }
+  working { what: "Federal taxable income, wages less the standard deduction" arithmetic: "116,000 - 15,750 = 100,250" }
+  working { what: "Plus line e, the 2025 increase in the standard deduction, which South Carolina does not adopt" arithmetic: "100,250 + (15,750 - 15,000) = 101,000" source { id: "sc-dor-il-26-4-2025" anchor: "item-1" } }
 }
 
 expected {
