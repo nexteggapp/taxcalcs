@@ -135,6 +135,34 @@
     ((is status 'fed/FILING_STATUS_HEAD_OF_HOUSEHOLD) ca-schedule-z-2025)
     (else ca-schedule-x-2025)))
 
+; The 2025 California Tax Table, for taxable income of $100,000 or less (line
+; 31). Its rows are "at least" and "but not over": $1-$50, then $100 wide from
+; $51 to $99,950, then $99,951-$100,000. Each prints the rate schedule's tax on
+; the row's middle, rounded to the dollar.
+(deffigure ca-tax-table-ceiling-2025 Money 2025
+  :src ca-ftb-540-booklet-2025 :at tax-table
+  #usd"100000.00")
+
+(deffigure ca-tax-table-rows-2025 (Slice TableRun) 2025
+  :src ca-ftb-540-booklet-2025 :at tax-table
+  [(TableRun #usd"0.00"     #usd"1.00")
+   (TableRun #usd"1.00"     #usd"50.00")
+   (TableRun #usd"51.00"    #usd"100.00")
+   (TableRun #usd"99951.00" #usd"50.00")])
+
+; One tax table row whose printed tax is not the schedule's.
+(defstruct CaTableCell
+  (at_least Money)
+  (not_over Money)
+  (tax Money))
+
+; The head of household column prints $3,682 for $99,651-$99,750, where
+; Schedule Z on the row's middle gives $3,682.53, so $3,683. Line 31 follows
+; the table.
+(deffigure ca-tax-table-hoh-cells-2025 (Slice CaTableCell) 2025
+  :src ca-ftb-540-booklet-2025 :at tax-table
+  [(CaTableCell #usd"99651.00" #usd"99750.00" #usd"3682.00")])
+
 ; Head of household takes Schedule Z but the joint standard deduction: the one
 ; place California's deduction chart and its rate schedules group filers
 ; differently.

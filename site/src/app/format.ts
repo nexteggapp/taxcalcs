@@ -70,7 +70,7 @@ const titles: Record<string, string> = {
   'ca-owes-penalty?': 'Owing the shared responsibility penalty',
   'ca-claimable?': 'Being claimable as a dependent',
   'ca-standard-for-filer': 'Standard deduction',
-  'ca-rate-schedule-tax': 'Tax from the rate schedules',
+  'ca-tax': 'Tax from the tax table or rate schedules',
   'ca-itemized-limitation': 'Limitation on itemized deductions',
   'ca-isr-filing-threshold': 'Filing threshold for the penalty',
   'prepare-california-return': 'Preparing the California return',
