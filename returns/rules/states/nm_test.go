@@ -128,12 +128,12 @@ func TestNewMexicoSingle(t *testing.T) {
 //     1 x $4,000 = $4,000.
 //   - Line 14: AGI is above $55,000, so no exemption.
 //   - Line 17: $70,200 - $31,500 - $4,000 = $34,700.
-//   - Line 18, joint schedule (NMSA 1978 7-2-7): $8,000 x 1.5% = $120, plus
-//     $17,000 x 3.2% = $544, plus ($34,700 - $25,000) x 4.3% = $417.10;
-//     $1,081.10, rounded $1,081.
+//   - Line 18, 2025 Tax Rate Table: the row over $34,600 but not over
+//     $34,700 prints $1,079, the joint brackets' tax on its middle, $34,650
+//     ($120 + $544 + $9,650 x 4.3% = $1,078.95).
 //   - Line 25: the federal EIC for two children ends below this income, $0.
 //   - Line 27 withheld: $1,500. Line 32: $1,500.
-//   - Line 42 refund: $1,500 - $1,081 = $419.
+//   - Line 42 refund: $1,500 - $1,079 = $421.
 func TestNewMexicoMarriedFilingJointlyWithChildren(t *testing.T) {
 	in := nmInputs(returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_MARRIED_FILING_JOINTLY,
 		ilPerson("ben", 1986, 1, 9, false, false),
@@ -147,11 +147,11 @@ func TestNewMexicoMarriedFilingJointlyWithChildren(t *testing.T) {
 	want(t, "Line 13", f.GetCertainDependentsDeduction(), money.USCents(4000_00))
 	want(t, "Line 14", f.GetLowAndMiddleIncomeExemption(), money.USCents(0))
 	want(t, "Line 17", f.GetTaxableIncome(), money.USCents(34700_00))
-	want(t, "Line 18", f.GetTax(), money.USCents(1081_00))
+	want(t, "Line 18", f.GetTax(), money.USCents(1079_00))
 	want(t, "Line 25", f.GetWorkingFamiliesTaxCredit(), money.USCents(0))
 	want(t, "Line 32", f.GetTotalPaymentsAndCredits(), money.USCents(1500_00))
 	want(t, "Line 38", f.GetTotalDue(), money.USCents(0))
-	want(t, "Line 42", f.GetRefund(), money.USCents(419_00))
+	want(t, "Line 42", f.GetRefund(), money.USCents(421_00))
 	if f.GetExemptions() != 4 {
 		t.Errorf("box 5 exemptions = %d, want 4", f.GetExemptions())
 	}
@@ -161,11 +161,10 @@ func TestNewMexicoMarriedFilingJointlyWithChildren(t *testing.T) {
 //
 //   - Line 9: $300,000. Line 12: $15,750. Lines 13 and 14: none.
 //   - Line 17: $284,250.
-//   - Line 18, single schedule (NMSA 1978 7-2-7): $82.50 + $11,000 x 3.2%
-//     ($352) + $17,000 x 4.3% ($731) + $33,000 x 4.7% ($1,551) + $143,500 x
-//     4.9% ($7,031.50) + ($284,250 - $210,000) x 5.9% ($4,380.75) =
-//     $14,128.75, rounded $14,129.
-//   - Line 27 withheld: $14,000. Line 33 tax due and line 38: $129.
+//   - Line 18, 2025 Tax Rate Table over $100,000 (page T-7): $9,746 plus
+//     ($284,250 - $210,000) x 5.9% ($4,380.75) = $14,126.75, rounded
+//     $14,127. The brackets alone give $14,129; the table's base is $2 lower.
+//   - Line 27 withheld: $14,000. Line 33 tax due and line 38: $127.
 func TestNewMexicoHighIncomeSingle(t *testing.T) {
 	in := nmInputs(returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_SINGLE,
 		ilPerson("fay", 1970, 11, 5, false, false), nil, nil,
@@ -173,10 +172,10 @@ func TestNewMexicoHighIncomeSingle(t *testing.T) {
 	f := prepareNM(t, in)
 
 	want(t, "Line 17", f.GetTaxableIncome(), money.USCents(284250_00))
-	want(t, "Line 18", f.GetTax(), money.USCents(14129_00))
-	want(t, "Line 22", f.GetNetIncomeTax(), money.USCents(14129_00))
+	want(t, "Line 18", f.GetTax(), money.USCents(14127_00))
+	want(t, "Line 22", f.GetNetIncomeTax(), money.USCents(14127_00))
 	want(t, "Line 32", f.GetTotalPaymentsAndCredits(), money.USCents(14000_00))
-	want(t, "Line 33", f.GetTaxDue(), money.USCents(129_00))
-	want(t, "Line 38", f.GetTotalDue(), money.USCents(129_00))
+	want(t, "Line 33", f.GetTaxDue(), money.USCents(127_00))
+	want(t, "Line 38", f.GetTotalDue(), money.USCents(127_00))
 	want(t, "Line 42", f.GetRefund(), money.USCents(0))
 }

@@ -8,9 +8,9 @@
 // income, on the target, and checks it lands there before reading line 18.
 // Where the exemption falls faster than wages rise, no whole-dollar wages
 // land on some incomes; there the test figures line 18 as the rules do,
-// through Engine.Evaluator.Call: state-bracket-tax on the nm-brackets rows,
-// rounded to whole dollars. The expected figure comes only from the TSV
-// files under sources/tables/nm/2025.
+// through Engine.Evaluator.Call: nm-tax, the function line 18 calls. The
+// expected figure comes only from the TSV files under
+// sources/tables/nm/2025.
 package nm
 
 import (
@@ -64,15 +64,11 @@ func newFigure(t *testing.T) tablefile.Figure {
 		if tax, ok := solve(t, status, income, &offset, prepare); ok {
 			return tax
 		}
-		rows, err := e.Evaluator.Call("nm-brackets", eval.SymbolVal{Package: "fed", Name: fedStatus[status]})
+		v, err := e.Evaluator.Call("nm-tax", eval.SymbolVal{Package: "fed", Name: fedStatus[status]}, eval.NewMoneyCents(income*100))
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("%s at %d: nm-tax: %v", status, income, err)
 		}
-		v, err := e.Evaluator.Call("state-bracket-tax", rows, eval.NewMoneyCents(income*100), eval.BoolVal{V: false})
-		if err != nil {
-			t.Fatalf("%s at %d: state-bracket-tax: %v", status, income, err)
-		}
-		return v.(eval.MoneyVal).Dollars() * 100
+		return v.(eval.MoneyVal).Cents()
 	}
 }
 
