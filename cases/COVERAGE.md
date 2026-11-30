@@ -9,6 +9,7 @@ tables count as authoritative.
 
 | Jurisdiction | Cases | Figures | Authoritative | Other | Passing | Known gaps |
 |---|---|---|---|---|---|---|
+| AZ | 1 | 6 | 0 | 6 | 6 | 0 |
 | CO | 2 | 8 | 2 | 6 | 8 | 0 |
 | KY | 1 | 4 | 0 | 4 | 4 | 0 |
 | MO | 1 | 15 | 1 | 14 | 15 | 0 |
