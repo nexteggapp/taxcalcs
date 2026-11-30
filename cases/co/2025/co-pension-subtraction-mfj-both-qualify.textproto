@@ -1,0 +1,81 @@
+# proto-file: cases/v1/case.proto
+# proto-message: nexteggapp.taxcalcs.cases.v1.TestCase
+
+id: "co-pension-subtraction-mfj-both-qualify"
+title: "Married couple aged 67 and 57, each with a taxable pension or IRA distribution"
+tags: ["pension", "retirement-subtraction", "married-filing-jointly"]
+origin { kind: ORIGIN_KIND_CONSTRUCTED }
+note: "Each spouse claims a pension and annuity subtraction on their own income: the taxpayer at the $24,000 cap for 65 and over, the spouse at the $20,000 cap for 55 to 64."
+
+inputs {
+  schema_version: 1
+  tax_year: 2025
+  federal {
+    household {
+      marital_status: MARITAL_STATUS_MARRIED
+      taxpayer {
+        id: "lee"
+        first_name: "lee"
+        date_of_birth { year: 1958 month: 6 day: 1 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+      spouse {
+        id: "kim"
+        first_name: "kim"
+        date_of_birth { year: 1968 month: 9 day: 15 }
+        tin { kind: TAXPAYER_ID_KIND_SSN valid_for_employment: true }
+      }
+    }
+    elections { filing_status: FILING_STATUS_ELECTION_MARRIED_FILING_JOINTLY }
+    documents {
+      retirement_distributions {
+        id: "r_lee"
+        person: "lee"
+        form {
+          gross_distribution { currency: "USD" minor: 6000000 }
+          taxable_amount { currency: "USD" minor: 6000000 }
+        }
+      }
+      retirement_distributions {
+        id: "r_kim"
+        person: "kim"
+        form {
+          gross_distribution { currency: "USD" minor: 4000000 }
+          taxable_amount { currency: "USD" minor: 4000000 }
+          ira_sep_simple: true
+        }
+      }
+    }
+  }
+  states { state: "CO" co {} }
+}
+
+expected {
+  form: "co-form-dr0104" line: "1" cents: 6090000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "co-dor-form-dr-0104-2025" anchor: "line-1" }
+  working { what: "Federal AGI: the pension and the IRA distribution" arithmetic: "60,000 + 40,000 = 100,000" source { id: "us-irs-1040-instructions-2025" anchor: "lines-5a-and-5b" } }
+  working { what: "Standard deduction, married filing jointly, one spouse born before January 2, 1961" arithmetic: "33,100" source { id: "us-irs-1040-instructions-2025" anchor: "age-blind-standard-deduction" } }
+  working { what: "Enhanced deduction for seniors: $6,000 for the one spouse aged 65 or over; MAGI is under $150,000, so no phase-out" arithmetic: "6,000" source { id: "us-irs-1040-instructions-2025" page: 110 } }
+  working { what: "Federal taxable income" arithmetic: "100,000 - 33,100 - 6,000 = 60,900" }
+}
+expected {
+  form: "co-form-dr0104" line: "11" cents: 4400000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "co-dor-form-dr-0104ad-2025" anchor: "line-4" }
+  working { what: "DR 0104AD line 4: the taxpayer is 67 on December 31, 2025; the smaller of $24,000 less line 3 and their taxable pension" arithmetic: "min(24,000 - 0, 60,000) = 24,000" source { id: "co-dor-form-dr-0104-instructions-2025" page: 19 } }
+  working { what: "DR 0104AD line 6: the spouse is 57 on December 31, 2025; the smaller of $20,000 less line 5 and their own taxable IRA distribution" arithmetic: "min(20,000 - 0, 40,000) = 20,000" source { id: "co-dor-form-dr-0104-instructions-2025" page: 19 } }
+  working { what: "DR 0104AD line 22: lines 4 and 6; no other subtractions apply" arithmetic: "24,000 + 20,000 = 44,000" }
+}
+expected {
+  form: "co-form-dr0104" line: "12" cents: 1690000
+  provenance: PROVENANCE_HAND_WORKED
+  source { id: "co-dor-form-dr-0104-2025" anchor: "line-12" }
+  working { what: "Line 10 less line 11; no additions apply" arithmetic: "60,900 - 44,000 = 16,900" }
+}
+expected {
+  form: "co-form-dr0104" line: "13" cents: 74100
+  provenance: PROVENANCE_PUBLISHED_TABLE
+  source { id: "co-dor-form-dr-0104-instructions-2025" page: 34 }
+  working { what: "The 2025 Colorado Income Tax Table row over $16,800 but not over $16,900" arithmetic: "741" source { id: "co-dor-form-dr-0104-instructions-2025" page: 34 } }
+}

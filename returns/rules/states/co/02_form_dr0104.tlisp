@@ -89,6 +89,47 @@
            (min benefits-taxable #usd"20000.00")))
       (else #usd"0.00"))))
 
+; Whether a Form 1099-R belongs to a person. A form with no recipient
+; belongs to the primary taxpayer.
+(def co-1099r-for? ((d ret/Form1099RDocument) (person String) (primary Bool)) Bool
+  (or (is (. d 'person) person)
+      (and primary (is (. d 'person) ""))))
+
+; Whether a Form 1099-R was paid to a beneficiary after the death of the
+; person who earned it: distribution code 4.
+(def co-death-benefit? ((d ret/Form1099RDocument)) Bool
+  (some (fn ((c String)) Bool (is c "4")) (. d 'form.distribution_codes)))
+
+; One person's pension and annuity subtraction (DR 0104AD line 4, or line 6
+; for the spouse), under Colo. Rev. Stat. § 39-22-104(4)(f). The instructions
+; for line 4 set the cap by age on December 31: $24,000 at 65 or over, $20,000
+; at 55 to 64, and under 55 $20,000 only for pension income received as a
+; beneficiary after a death. The cap is reduced by the person's Social
+; Security subtraction (line 3, or line 5 for the spouse). The income is the
+; person's taxable pension, annuity and IRA distributions, as Form 1040
+; lines 4b and 5b count them, before any Form 8606 basis.
+(def co-pension-subtraction
+  ((tax-year Int)
+   (docs ret/Documents)
+   (person ret/Person)
+   (primary Bool)
+   (ss-subtraction Money))
+  Money
+  :cite ((law "Colo. Rev. Stat." "39-22-104"))
+  (withs (age (person-age-end-of-year (. person 'date_of_birth) tax-year)
+          mine (keep (fn ((d ret/Form1099RDocument)) Bool
+                       (co-1099r-for? d (. person 'id) primary))
+                     (. docs 'retirement_distributions))
+          eligible (if (>= age 55)
+                       mine
+                       (keep co-death-benefit? mine))
+          income (sum (fn ((d ret/Form1099RDocument)) Money
+                        (+ (ira-doc-taxable-amount d)
+                           (pension-doc-taxable-amount d tax-year)))
+                      eligible)
+          cap (if (>= age 65) #usd"24000.00" #usd"20000.00"))
+    (min (clamp-zero (- cap ss-subtraction)) income)))
+
 ; Subtractions from Federal Taxable Income Schedule DR 0104AD under Colo. Rev. Stat. § 39-22-104(4).
 (defworksheet co-subtractions-dr0104ad
   ((co-in ret/ColoradoInputs)
@@ -112,9 +153,13 @@
   (line 3 "Primary taxpayer Social Security benefits subtraction"
         (co-social-security-subtraction tax-year status (. hh 'taxpayer.date_of_birth)
                                         (. f1040 'social_security_benefits_taxable) agi))
-  (line 4 "Primary taxpayer pension and annuity subtraction" #usd"0.00")
+  (line 4 "Primary taxpayer pension and annuity subtraction"
+        (co-pension-subtraction tax-year docs (. hh 'taxpayer) true line3))
   (line 5 "Spouse Social Security benefits subtraction" #usd"0.00")
-  (line 6 "Spouse pension and annuity subtraction" #usd"0.00")
+  (line 6 "Spouse pension and annuity subtraction"
+        (if (is status 'fed/FILING_STATUS_MARRIED_FILING_JOINTLY)
+            (co-pension-subtraction tax-year docs (. hh 'spouse) false line5)
+            #usd"0.00"))
   (line 20 "Other subtractions from DR 0104AD" (. co-in 'other_subtractions))
   (line 22 "Total subtractions: sum of lines 1 through 21"
         (+ line1 line2 line3 line4 line5 line6 line20))
