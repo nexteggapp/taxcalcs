@@ -14,6 +14,7 @@ tables count as authoritative.
 | CO | 2 | 8 | 2 | 6 | 8 | 0 |
 | KY | 1 | 4 | 0 | 4 | 4 | 0 |
 | MO | 1 | 15 | 1 | 14 | 15 | 0 |
+| MS | 1 | 7 | 0 | 7 | 7 | 0 |
 | OH | 2 | 9 | 2 | 7 | 9 | 0 |
 | SC | 1 | 2 | 1 | 1 | 2 | 0 |
 | WV | 1 | 2 | 1 | 1 | 2 | 0 |
@@ -23,7 +24,7 @@ tables count as authoritative.
 A line counts when a case checks it with a published figure. The lines
 are those the source catalog says a form rule implements.
 
-7 of the 2557 lines the rules implement, over 127 forms, have an authoritative figure.
+7 of the 2566 lines the rules implement, over 127 forms, have an authoritative figure.
 
 | Form | Lines implemented | Covered | Uncovered |
 |---|---|---|---|
@@ -109,7 +110,7 @@ are those the source catalog says a form rule implements.
 | `ms-form-80-320` | 5 | 0 | 1, 2, 3, 4, 11 |
 | `ms-form-80-320-column` | 5 | 0 | 5, 6, 7, 8, 10 |
 | `ms-form-80-320-computation` | 1 | 0 | 9 |
-| `ms-form-80105` | 51 | 0 | 38A, 39A, 40A, 41A, 42A, 43A, 44A, 45A, 46A, 47A, 48A, 49A, 50A, 51A, 52A, 53A, 54A, 55A, 58A, 59A, 61A, 65A, 66A, 10, 11, 12, 13A, 14A, 15A, 16A, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37 |
+| `ms-form-80105` | 60 | 0 | 38B, 38A, 39A, 40A, 41A, 42A, 43B, 43A, 44B, 44A, 45A, 46A, 47A, 48A, 49A, 49B, 50A, 51A, 52A, 53A, 54A, 55A, 58A, 59A, 61A, 65A, 66A, 66B, 10, 11, 12, 13A, 13B, 14A, 14B, 15A, 15B, 16A, 16B, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37 |
 | `mt-form-2` | 42 | 0 | 1, 2, 3, 4, 5, 6, 7, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, 8, 9, 10, 11a, 11b, 11c, 11d, 11e, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26 |
 | `nc-form-d400` | 21 | 0 | 6, 7, 8, 9, 10a, 10b, 11, 12a, 12b, 14, 15, 16, 17, 18, 19, 20a, 23, 26a, 27, 28, 34 |
 | `nd-form-nd-1ut` | 10 | 0 | B, C, D, 1, 2, 3, 4, 5, 6, 17 |
