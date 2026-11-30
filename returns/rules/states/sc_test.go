@@ -95,7 +95,8 @@ func prepareSC(t *testing.T, in *returnsv1.ReturnInputs) (*returnsv1.SouthCaroli
 //     federal standard deduction = $44,250.
 //   - Line e: South Carolina follows the Code as amended through December
 //     31, 2024, so it adds back the 2025 increase in the standard deduction,
-//     $15,750 − $15,000 = $750 (instructions, line e; Rev. Proc. 2024-40).
+//     $15,750 − $15,000 = $750 (SC Information Letter #26-4 (Revised),
+//     item 1).
 //   - Line 4: no subtractions; no dependents (line w $0).
 //   - Line 5: $44,250 + $750 = $45,000.
 //   - Line 6: SC1040TT row $45,000–$45,100, middle $45,050:

@@ -65,16 +65,22 @@
     (else (. y 'conformity_standard_deduction_single))))
 
 ; Line e, in part: the federal deductions from Code amendments after
-; December 31, 2024, which South Carolina does not adopt. These are the 2025
-; increase in the basic standard deduction and the Schedule 1-A deductions
-; (Form 1040 line 13b). The add-back is the federal taxable income without
+; December 31, 2024, which South Carolina does not adopt. SC Information
+; Letter #26-4 (Revised) lists them: items 1 to 5 are the 2025 increase in the
+; basic standard deduction and the Schedule 1-A deductions (senior, tips,
+; overtime and car loan interest, Form 1040 line 13b), which this adds back.
+; Items 6 to 8 (the SALT cap, research expenditures and section 179) are not
+; modelled. The add-back is the federal taxable income without
 ; them less the federal taxable income with them, so a deduction that did not
 ; lower taxable income adds nothing. The qualified business income deduction
 ; is taken as the federal return computed it.
 (def sc-nonconformity-addback
   ((y SouthCarolinaYear) (fed-ret ret/FederalReturn) (status fed/FilingStatus))
   Money
-  :cite ((doc "sc-dor-sc1040-instructions-2025" "line-e"))
+  :cite ((doc "sc-dor-sc1040-instructions-2025" "line-e")
+         (doc "sc-dor-il-26-4-2025" "item-1") (doc "sc-dor-il-26-4-2025" "item-2")
+         (doc "sc-dor-il-26-4-2025" "item-3") (doc "sc-dor-il-26-4-2025" "item-4")
+         (doc "sc-dor-il-26-4-2025" "item-5"))
   (withs (f1040 (. fed-ret 'forms.form_1040)
           std-ws (. fed-ret 'workpapers.standard_deduction)
           std-increase (if (. f1040 'itemized)

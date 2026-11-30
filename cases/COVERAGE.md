@@ -200,13 +200,14 @@ grow to cover it.
 | `or-dor-form-or-40-2025` | 12 |
 | `pa-dor-form-pa-40-2025` | 1 |
 | `pa-dor-form-rev-1630-2025` | 1 |
+| `sc-dor-il-26-4-2025` | 3 |
 | `sc-dor-sc1040-2025` | 1 |
 | `us-irs-form-1040-2025` | 9 |
 | `us-irs-schedule-2-2025` | 4 |
 | `us-irs-schedule-3-2025` | 1 |
 | `ut-usc-form-tc-40-2025` | 5 |
 | `wv-tax-it-140-booklet-2025` | 4 |
-| Total | 227 |
+| Total | 230 |
 
 ## Other test sets
 
