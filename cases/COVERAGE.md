@@ -9,6 +9,7 @@ tables count as authoritative.
 
 | Jurisdiction | Cases | Figures | Authoritative | Other | Passing | Known gaps |
 |---|---|---|---|---|---|---|
+| AR | 1 | 9 | 1 | 8 | 9 | 0 |
 | AZ | 1 | 6 | 0 | 6 | 6 | 0 |
 | CO | 2 | 8 | 2 | 6 | 8 | 0 |
 | KY | 1 | 4 | 0 | 4 | 4 | 0 |
@@ -22,12 +23,12 @@ tables count as authoritative.
 A line counts when a case checks it with a published figure. The lines
 are those the source catalog says a form rule implements.
 
-6 of the 2556 lines the rules implement, over 127 forms, have an authoritative figure.
+7 of the 2557 lines the rules implement, over 127 forms, have an authoritative figure.
 
 | Form | Lines implemented | Covered | Uncovered |
 |---|---|---|---|
 | `al-form-40` | 33 | 0 | 5a, 5b, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20a, 20b, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 30, 32, 33, 34, 35 |
-| `ar-form-ar1000f` | 42 | 0 | 7A, 7B, 7C, 8, 10, 11, 12, 13, 14, 15, 16, 18A, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39A, 39B, 40, 41, 43, 44, 46, 47, 50, 51, 52C |
+| `ar-form-ar1000f` | 43 | 1 | 7A, 7B, 7C, 8, 10, 11, 12, 13, 14, 15, 16, 18A, 18B, 19, 20, 21, 22, 23, 24, 25, 27, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39A, 39B, 40, 41, 43, 44, 46, 47, 50, 51, 52C |
 | `ar-form-ar2210` | 7 | 0 | 1, 2, 3, 4, 5, 6, 17 |
 | `ar-form-ar2210-column` | 10 | 0 | 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 |
 | `ar-form-ar2210a` | 1 | 0 | 46 |
