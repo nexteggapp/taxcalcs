@@ -166,7 +166,10 @@
   (result line22))
 
 ; Colorado income tax from the tax table or statutory rate of 4.40% under
-; Colo. Rev. Stat. § 39-22-104.
+; Colo. Rev. Stat. § 39-22-104. The table's rows are "over" and "but not
+; over"; from $100 each is $100 wide and prints the tax on its middle. Its
+; last row is over $49,900 but not over $50,000, so $50,000 itself is taxed
+; from the table; the worksheet beneath it is for incomes over $50,000.
 (def co-tax ((taxable Money) (flat-rate-bp Int)) Money
   :cite ((law "Colo. Rev. Stat." "39-22-104"))
   (withs (ti (clamp-zero taxable))
@@ -177,7 +180,7 @@
       ((<= ti #usd"50.00") #usd"2.00")
       ((<= ti #usd"75.00") #usd"3.00")
       ((<= ti #usd"100.00") #usd"4.00")
-      ((< ti #usd"50000.00")
+      ((<= ti #usd"50000.00")
        (withs (steps (floor-float (/ (- ti #usd"0.01") #usd"100.00"))
                bracket-floor (* #usd"100.00" steps)
                midpoint (+ bracket-floor #usd"50.00"))
