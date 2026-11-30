@@ -30,8 +30,8 @@
       (else #usd"0.00"))))
 
 ; Maryland tax on taxable net income: the tax table below $100,000, which is
-; the rate schedule at the middle of the $50 row the income falls in, and the
-; Tax Computation Worksheet Schedules I and II above it.
+; the rate schedule at the middle of the row the income falls in ($0 in the
+; first row), and the Tax Computation Worksheet Schedules I and II above it.
 (def md-tax
   ((y MarylandYear)
    (status fed/FilingStatus)
@@ -39,14 +39,11 @@
   Money
   :cite ((law "Md. Code, Tax-Gen." "10-105"))
   (withs (ti (clamp-zero taxable)
-          rows (md-schedule status)
-          row (. y 'tax_table_row))
+          rows (md-schedule status))
     (cond
-      ((is ti #usd"0.00") #usd"0.00")
+      ((< ti md-tax-table-zero-ceiling-2025) #usd"0.00")
       ((< ti (. y 'tax_table_limit))
-       (withs (steps (floor-float (/ ti row))
-               midpoint (+ (* row steps) (/ row 2.0)))
-         (round-dollar (state-bracket-tax rows midpoint false))))
+       (round-dollar (state-bracket-tax rows (state-table-midpoint md-tax-table-rows-2025 ti) false)))
       (else (round-dollar (state-bracket-tax rows ti false))))))
 
 ; Form 502, Maryland Resident Income Tax Return.
