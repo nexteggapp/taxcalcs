@@ -19,8 +19,9 @@ type Figure func(t *testing.T, status string, income int64) int64
 type NewFigure func(t *testing.T) Figure
 
 // CheckTable probes every row of the table for every filing status, at the
-// row's lowest and highest whole-dollar income, and requires the printed
-// figure. name is the TSV's file name, as known gaps list it. It returns
+// row's lowest, middle and highest whole-dollar income, and requires the
+// printed figure. Every income in a row takes the row's figure, so a rule
+// that taxes the exact income can match at both edges and still miss inside. name is the TSV's file name, as known gaps list it. It returns
 // once every status is done.
 func CheckTable(t *testing.T, name string, tab *Table, c *Checker, newFigure NewFigure) {
 	t.Run(name, func(t *testing.T) {
@@ -31,7 +32,7 @@ func CheckTable(t *testing.T, name string, tab *Table, c *Checker, newFigure New
 				n := 0
 				for _, r := range tab.Rows {
 					want := r.Tax[status] * 100
-					for _, income := range []int64{r.AtLeast, r.LessThan - 1} {
+					for _, income := range rowProbes(r) {
 						c.Check(t, name, r.AtLeast, income, status, want, figure(t, status, income))
 						n++
 					}
@@ -165,4 +166,16 @@ func WageInputs(status string, wages int64) *returnsv1.ReturnInputs {
 			},
 		},
 	}
+}
+
+// rowProbes are the incomes CheckTable checks in a row: its lowest, its
+// middle (rounded down) and its highest, each once.
+func rowProbes(r Row) []int64 {
+	out := []int64{r.AtLeast}
+	for _, n := range []int64{(r.AtLeast + r.LessThan - 1) / 2, r.LessThan - 1} {
+		if n != out[len(out)-1] {
+			out = append(out, n)
+		}
+	}
+	return out
 }
