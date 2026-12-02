@@ -23,10 +23,8 @@
   (itemized_phaseout_rate_bp Int)
   ; Md. Code, Tax-Gen. § 10-105(a)(2): additional tax on net capital gain.
   (capital_gain_additional_rate_bp Int)
-  ; Below this taxable net income the tax comes from the tax table, which
-  ; is the rate schedule at the middle of each $50 row.
-  (tax_table_limit Money)
-  (tax_table_row Money))
+  ; Below this taxable net income the tax comes from the tax table.
+  (tax_table_limit Money))
 
 ; Maryland's 2025 figures.
 (deffigures md-year-2025 MarylandYear 2025
@@ -42,8 +40,22 @@
     (itemized_phaseout_threshold_joint  #usd"200000.00" :at worksheet-14a)
     (itemized_phaseout_rate_bp          750             :at worksheet-14a)
     (capital_gain_additional_rate_bp    200             :at instruction-17)
-    (tax_table_limit                    #usd"100000.00" :at instruction-17)
-    (tax_table_row                      #usd"50.00"     :at instruction-17)))
+    (tax_table_limit                    #usd"100000.00" :at instruction-17)))
+
+; The 2025 Maryland tax table's rows: $0-50, then $50-75 and $75-100, then
+; $50 wide. Each prints the rate schedule's tax on the row's middle, rounded
+; to the dollar, except the first row, which prints $0 where its middle's
+; tax is $0.50.
+(deffigure md-tax-table-rows-2025 (Slice TableRun) 2025
+  :src md-comptroller-resident-booklet-2025 :at tax-table
+  [(TableRun #usd"0.00"   #usd"50.00")
+   (TableRun #usd"50.00"  #usd"25.00")
+   (TableRun #usd"100.00" #usd"50.00")])
+
+; Below this the tax table prints $0.
+(deffigure md-tax-table-zero-ceiling-2025 Money 2025
+  :src md-comptroller-resident-booklet-2025 :at tax-table
+  #usd"50.00")
 
 ; Tax Rate Schedule I: single, married filing separately, dependent.
 (deffigure md-schedule-i-2025 (Slice StateBracket) 2025
