@@ -43,8 +43,8 @@
     (round-rate4 (/ excess (. y 'phase_in_width)))))
 
 ; Line 39: New York State tax. At or below $107,650 of New York AGI it is the
-; rate schedule (the tax table below $65,000 of taxable income is figured from
-; the same schedule, on the middle of each $50 row). Above it, the tax
+; tax table under $65,000 of taxable income, which taxes the middle of the
+; row, and the rate schedule from $65,000. Above that AGI, the tax
 ; computation worksheets recapture the lower brackets' benefit.
 (defworksheet ny-state-tax
   ((y NewYorkYear)
@@ -84,6 +84,9 @@
   (line 5 "New York State tax"
         (round-dollar
           (cond
+            ((and (<= agi (. y 'recapture_agi_floor)) (< taxable ny-tax-table-ceiling-2025))
+             (ny-schedule-tax (if joint ny-tax-table-joint-bands-2025 rows)
+                              (state-table-midpoint ny-tax-table-rows-2025 taxable)))
             ((<= agi (. y 'recapture_agi_floor)) line1)
             ((> agi (. y 'flat_rate_agi)) (ny-rate-of taxable (. y 'top_rate_pcm)))
             ((<= taxable first-ceiling) line3)
@@ -300,10 +303,10 @@
 ; Diagnostics for New York returns.
 (def ny-diagnostics ((form nyit201/FormIT201)) (Slice ret/Diagnostic)
   :cite ((law "N.Y. Tax Law" "601"))
-  (if (and (< (. form 'taxable_income) #usd"65000.00")
-           (> (. form 'taxable_income) #usd"0.00"))
+  (if (and (< (. form 'nyc_taxable_income) #usd"65000.00")
+           (> (. form 'nyc_taxable_income) #usd"0.00"))
       [(state-info "NY_TAX_TABLE_FROM_SCHEDULE"
-         "New York State and New York City tax below $65,000 of taxable income are figured from the rate schedules rather than the published tax tables, and can differ from the tables by a few dollars."
+         "New York City tax below $65,000 of taxable income is figured from the rate schedule rather than the published tax table, and can differ from the table by a few dollars."
          "N.Y. Tax Law 601")]
       ((inst empty-slice ret/Diagnostic))))
 

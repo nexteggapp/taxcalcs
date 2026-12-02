@@ -78,6 +78,27 @@
              (if whole-dollars (round-dollar tax) tax)))
          rows)))
 
+; One run of rows in a printed tax table: from floor up to the next run's
+; floor, the rows are width wide.
+(defstruct TableRun
+  (floor Money)
+  (width Money))
+
+; The middle of the tax table row that taxable income falls in. A table made
+; from a rate schedule prints, for each row, the schedule's tax on the row's
+; middle, rounded to the dollar. So a rule taxes this, not the exact income,
+; wherever the instructions send the filer to the table. runs are the table's
+; runs of equal-width rows, from $0 up.
+(def state-table-midpoint ((runs (Slice TableRun)) (taxable Money)) Money
+  (withs (ti (clamp-zero taxable)
+          run (fold (fn ((acc TableRun) (r TableRun)) TableRun
+                      (if (>= ti (. r 'floor)) r acc))
+                    (TableRun #usd"0.00" #usd"1.00")
+                    runs)
+          step (. run 'width)
+          row-floor (+ (. run 'floor) (* step (floor-float (/ (- ti (. run 'floor)) step)))))
+    (+ row-floor (/ step 2.0))))
+
 ; The rate, in basis points, on the next dollar of taxable income.
 (def state-marginal-rate-bp ((rows (Slice StateBracket)) (taxable Money)) Int
   (fold (fn ((acc Int) (row StateBracket)) Int
