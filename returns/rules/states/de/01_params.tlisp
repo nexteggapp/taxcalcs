@@ -45,6 +45,19 @@
    (StateBracket #usd"25000.00" #usd"60000.00"      555)
    (StateBracket #usd"60000.00" #usd"9999999999.00" 660)])
 
+; The 2025 Delaware tax table, for taxable income under $60,000 (PIT-RES
+; instructions, line 24). Its rows are $0-1,000 and $1,000-2,000, then $50
+; wide; each prints the rate schedule's tax on the row's middle, rounded to
+; the dollar.
+(deffigure de-tax-table-ceiling-2025 Money 2025
+  :src de-dor-tax-table-2025 :at tax-table
+  #usd"60000.00")
+
+(deffigure de-tax-table-rows-2025 (Slice TableRun) 2025
+  :src de-dor-tax-table-2025 :at tax-table
+  [(TableRun #usd"0.00"    #usd"1000.00")
+   (TableRun #usd"2000.00" #usd"50.00")])
+
 ; Look up Delaware published figures for the given tax year.
 (def de-year ((tax-year Int)) DelawareYear
   :cite ((law "30 Del. C." "1108") (law "30 Del. C." "1110"))
