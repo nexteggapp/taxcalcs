@@ -10,24 +10,29 @@
 ; booklet they implement are named in sources/catalog/al/2025.
 
 ; The tax on taxable income: 2% on the first band, 4% on the second, 5% on the
-; rest, with joint bands twice as wide. Below the tax table's ceiling the tax
-; is figured on the midpoint of the $100 row the income falls in, and rounded
-; to the dollar, as the table prints it.
+; rest, with joint bands twice as wide. Below $100,000 it is the tax table,
+; which taxes the middle of the $100 row the income falls in, rounded to the
+; dollar. The table prints its first $100 as two rows, and the first, $0-$50,
+; as $0 where the middle of the $100 row gives $1; line 17 follows the table.
+; From $100,000 it is the booklet's worksheet: 5% of the excess over $100,000
+; plus the table's tax on its last row, $2 less than the statute gives.
 (def al-tax ((y AlabamaYear) (joint Bool) (taxable Money)) Money
   :cite ((law "Ala. Code" "40-18-5") (doc "al-dor-form-40-booklet-2025" "tax-table"))
   (withs (ti (clamp-zero taxable)
           scale (if joint 2 1)
           c1 (* (. y 'band_1_ceiling) scale)
           c2 (* (. y 'band_2_ceiling) scale)
-          base (if (< ti (. y 'tax_table_ceiling))
-                   (+ (* #usd"100.00" (floor-float (/ ti #usd"100.00"))) #usd"50.00")
-                   ti)
+          base (state-table-midpoint al-tax-table-rows-2025 ti)
           band1 (min base c1)
           band2 (clamp-zero (- (min base c2) c1))
           band3 (clamp-zero (- base c2)))
-    (if (<= ti #usd"0.00")
-        #usd"0.00"
-        (round-dollar (+ (* band1 0.02) (* band2 0.04) (* band3 0.05))))))
+    (cond
+      ((< ti (. y 'tax_table_zero_ceiling)) #usd"0.00")
+      ((< ti (. y 'tax_table_ceiling))
+       (round-dollar (+ (* band1 0.02) (* band2 0.04) (* band3 0.05))))
+      (else
+       (round-dollar (+ (if joint (. y 'over_table_base_joint) (. y 'over_table_base))
+                        (* (- ti (. y 'tax_table_ceiling)) 0.05)))))))
 
 ; The standard deduction from the chart: the full amount up to the start of
 ; the phase-out, then less one step for each band of adjusted gross income,

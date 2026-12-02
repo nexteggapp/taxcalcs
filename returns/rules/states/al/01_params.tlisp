@@ -32,7 +32,12 @@
   (band_1_ceiling Money)
   (band_2_ceiling Money)
   ; Tax table: taxable income below this is taxed at the midpoint of its $100 row
-  (tax_table_ceiling Money))
+  (tax_table_ceiling Money)
+  ; The table's first row, $0 to $50, prints $0
+  (tax_table_zero_ceiling Money)
+  ; Worksheet for taxable income over $100,000: the base the 5% is added to
+  (over_table_base Money)
+  (over_table_base_joint Money))
 
 ; Alabama published figures for 2025.
 (deffigures al-year-2025 AlabamaYear 2025
@@ -59,7 +64,16 @@
     (standard_phaseout_steps           20              :at standard-deduction-chart)
     (band_1_ceiling                    #usd"500.00"    :at tax-table)
     (band_2_ceiling                    #usd"3000.00"   :at tax-table)
-    (tax_table_ceiling                 #usd"100000.00" :at tax-table)))
+    (tax_table_ceiling                 #usd"100000.00" :at tax-table)
+    (tax_table_zero_ceiling            #usd"50.00"     :at tax-table)
+    (over_table_base                   #usd"4958.00"   :at over-100000-worksheet)
+    (over_table_base_joint             #usd"4918.00"   :at over-100000-worksheet)))
+
+; The 2025 tax table's rows: $100 wide from $0. The first is printed as two,
+; $0-$50 and $50-$100.
+(deffigure al-tax-table-rows-2025 (Slice TableRun) 2025
+  :src al-dor-form-40-booklet-2025 :at tax-table
+  [(TableRun #usd"0.00" #usd"100.00")])
 
 ; Look up Alabama published figures for the given tax year.
 (def al-year ((tax-year Int)) AlabamaYear
