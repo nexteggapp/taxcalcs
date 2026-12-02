@@ -101,7 +101,9 @@ func want(t *testing.T, label string, got *commonv1.Money, want money.USCents) {
 // packages computed for each household of TestStateReturnsMatchTheGoCalculators,
 // written to testdata/go_calculators_2025.json before those packages were
 // removed, and now frozen. The Oregon federal tax subtraction is the one the
-// Go rules gave on the federal liability these rules' Form 1040 reports.
+// Go rules gave on the federal liability these rules' Form 1040 reports. The
+// California tax was refrozen when Form 540 line 31 moved to the tax table
+// and whole dollars (issues 91 and 92).
 type goCalculators struct {
 	Status string           `json:"status"`
 	Wages  int64            `json:"wages"`
@@ -244,15 +246,16 @@ func TestCaliforniaRentersCreditAndSharedResponsibilityPenalty(t *testing.T) {
 	ca.FullYearHealthCoverage = boolPtr(false)
 	ret := prepare(t, in).GetStates()[0].GetCa()
 	f := ret.GetForms().GetForm_540()
-	// 34,294 taxable: 110.79 + 303.70 + 321.20 = 735.69, less the 153
-	// exemption credit and the 60 renter's credit.
-	want(t, "tax before credits", f.GetTaxBeforeCredits(), 582_69)
+	// 34,294 taxable is in the tax table row $34,251-$34,350, which taxes
+	// its middle, 34,300.50: 110.79 + 303.70 + 321.46 = 735.95, so $736,
+	// less the 153 exemption credit and the 60 renter's credit.
+	want(t, "tax before credits", f.GetTaxBeforeCredits(), 583_00)
 	want(t, "renter's credit", f.GetRentersCredit(), 60_00)
-	want(t, "total tax", f.GetTotalTax(), 522_69)
+	want(t, "total tax", f.GetTotalTax(), 523_00)
 	// The flat 950 is more than 2.5% of (40,000 - 18,353), 541.
 	want(t, "payments after penalty", f.GetPaymentsAfterSharedResponsibilityPenalty(), 284_56)
-	want(t, "tax due", f.GetTaxDue(), 238_13)
-	want(t, "amount owed", f.GetAmountYouOwe(), 238_13)
+	want(t, "tax due", f.GetTaxDue(), 238_44)
+	want(t, "amount owed", f.GetAmountYouOwe(), 238_44)
 	if ret.GetStatus() != returnsv1.ReturnStatus_RETURN_STATUS_COMPLETE || len(ret.GetDiagnostics()) != 1 {
 		t.Errorf("status %s, diagnostics %v, want complete with the full-year note", ret.GetStatus(), ret.GetDiagnostics())
 	}

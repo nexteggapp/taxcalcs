@@ -165,11 +165,25 @@
           (. y 'dependent_minimum_deduction) (. y 'dependent_earned_addition) ordinary)
         ordinary)))
 
-; Line 31: the tax on taxable income from the rate schedule for the filing
-; status.
-(def ca-rate-schedule-tax ((tax-year Int) (status fed/FilingStatus) (taxable Money)) Money
+; Line 31: the tax on taxable income, in whole dollars. At $100,000 or less it
+; is the tax table, which taxes the middle of the row: a row is "at least" its
+; floor "but not over" one dollar below the next, so its middle is $0.50 below
+; the middle of [floor, next floor). Above $100,000 it is the rate schedule,
+; rounded to the dollar (booklet, page 75, step 4).
+(def ca-tax ((tax-year Int) (status fed/FilingStatus) (taxable Money)) Money
   :cite ((law "Cal. Rev. & Tax. Code" "17041"))
-  (state-bracket-tax (ca-schedule tax-year status) taxable false))
+  (withs (rows (ca-schedule tax-year status)
+          ti (clamp-zero taxable))
+    (if (<= ti ca-tax-table-ceiling-2025)
+        (withs (mid (- (state-table-midpoint ca-tax-table-rows-2025 ti) #usd"0.50")
+                schedule (round-dollar (state-bracket-tax rows mid false)))
+          (if (is status 'fed/FILING_STATUS_HEAD_OF_HOUSEHOLD)
+              (fold (fn ((acc Money) (c CaTableCell)) Money
+                      (if (and (>= ti (. c 'at_least)) (<= ti (. c 'not_over))) (. c 'tax) acc))
+                    schedule
+                    ca-tax-table-hoh-cells-2025)
+              schedule))
+        (round-dollar (state-bracket-tax rows ti false)))))
 
 ; Your California AGI is within the renter's credit limit for your filing
 ; status.
@@ -335,7 +349,7 @@
           (clamp-zero (- line17 line18)) :field taxable_income))
 
   (part "Tax"
-    (line 31 "Tax, from the rate schedule" (ca-rate-schedule-tax tax-year status line19)
+    (line 31 "Tax, from the tax table or the rate schedule" (ca-tax tax-year status line19)
           :field tax_before_exemption_credits)
     (line 32 "Exemption credits, after the AGI limitation"
           (ca-agi-limitation y status line13 (+ line7 line8 line9) line10)

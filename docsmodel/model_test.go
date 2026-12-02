@@ -21,8 +21,8 @@ func TestModel(t *testing.T) {
 	if form == nil || len(form.Parts) < 5 {
 		t.Fatalf("ca-form-540 has parts %v", form)
 	}
-	if got := m.Households[0].TotalTax; got != "$522.69" {
-		t.Errorf("the single renter's total tax is %s, want $522.69", got)
+	if got := m.Households[0].TotalTax; got != "$523.00" {
+		t.Errorf("the single renter's total tax is %s, want $523.00", got)
 	}
 
 	var fed *Rule
