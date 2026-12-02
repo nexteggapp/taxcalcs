@@ -62,6 +62,18 @@
    (NewJerseyRateRow #usd"500000.00"  8970  #usd"17042.50")
    (NewJerseyRateRow #usd"1000000.00" 10750 #usd"34842.50")])
 
+; Table B as the Tax Table applies it below $100,000. From $70,000 to
+; $80,000 the Tax Table subtracts $1,155.00, where Table B prints $1,154.50
+; (row $70,100-$70,150 prints $1,299, not $1,300). $1,155.00 is also what
+; N.J.S.A. 54A:2-1(b) gives: $1,295 plus 3.5% of the excess over $70,000.
+(deffigure nj-tax-table-b-2025 (Slice NewJerseyRateRow) 2025
+  :src nj-dot-form-nj-1040-instructions-2025 :at tax-table
+  [(NewJerseyRateRow #usd"0.00"       1400  #usd"0.00")
+   (NewJerseyRateRow #usd"20000.00"   1750  #usd"70.00")
+   (NewJerseyRateRow #usd"50000.00"   2450  #usd"420.00")
+   (NewJerseyRateRow #usd"70000.00"   3500  #usd"1155.00")
+   (NewJerseyRateRow #usd"80000.00"   5525  #usd"2775.00")])
+
 ; Look up New Jersey published figures for the given tax year.
 (def nj-year ((tax-year Int)) NewJerseyYear
   :cite ((law "N.J.S.A." "54A:2-1") (law "N.J.S.A." "54A:3-1"))
@@ -88,3 +100,12 @@
     'fed/FILING_STATUS_MARRIED_FILING_SEPARATELY 'nj1040/FILING_STATUS_MARRIED_FILING_SEPARATELY
     'fed/FILING_STATUS_HEAD_OF_HOUSEHOLD 'nj1040/FILING_STATUS_HEAD_OF_HOUSEHOLD
     'fed/FILING_STATUS_QUALIFYING_SURVIVING_SPOUSE 'nj1040/FILING_STATUS_QUALIFYING_SURVIVING_SPOUSE))
+
+; The schedule the Tax Table follows for the filing status: Table A for single
+; and separate filers, Table B as the Tax Table applies it for everyone else.
+(def nj-table-schedule ((tax-year Int) (status fed/FilingStatus)) (Slice NewJerseyRateRow)
+  :cite ((law "N.J.S.A." "54A:2-1"))
+  (if (or (is status 'fed/FILING_STATUS_SINGLE)
+          (is status 'fed/FILING_STATUS_MARRIED_FILING_SEPARATELY))
+      nj-schedule-a-2025
+      nj-tax-table-b-2025))

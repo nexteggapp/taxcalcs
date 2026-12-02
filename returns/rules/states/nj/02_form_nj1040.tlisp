@@ -8,21 +8,26 @@
 ; The rules cite the law (N.J.S.A. Title 54A). The parts of the form and
 ; instructions they implement name them in sources/catalog/nj/2025.
 
-; The tax through a rate schedule, as the schedule prints it: in the row the
-; income falls in, multiply by the rate and subtract the amount shown.
-(def nj-schedule-tax ((rows (Slice NewJerseyRateRow)) (taxable Money)) Money
+; The tax through a rate schedule, before rounding: in the row the income
+; falls in, multiply by the rate and subtract the amount shown.
+(def nj-schedule-tax-exact ((rows (Slice NewJerseyRateRow)) (taxable Money)) Money
   :cite ((law "N.J.S.A." "54A:2-1"))
   (fold (fn ((acc Money) (row NewJerseyRateRow)) Money
           (if (> taxable (. row 'floor))
-              (round-cents (- (/ (* taxable (int-to-float (. row 'rate_hk))) 100000.0)
-                              (. row 'subtract)))
+              (- (/ (* taxable (int-to-float (. row 'rate_hk))) 100000.0)
+                 (. row 'subtract))
               acc))
         #usd"0.00"
         rows))
 
+; The tax through a rate schedule, as the schedule prints it, to the cent.
+(def nj-schedule-tax ((rows (Slice NewJerseyRateRow)) (taxable Money)) Money
+  :cite ((law "N.J.S.A." "54A:2-1"))
+  (round-cents (nj-schedule-tax-exact rows taxable)))
+
 ; Line 43: the tax on New Jersey taxable income. Below the table limit the Tax
 ; Table applies; each row's tax is the schedule's tax on the middle of the row,
-; rounded to the dollar. At or above it the Tax Rate Schedules apply.
+; rounded once, to the dollar. At or above it the Tax Rate Schedules apply.
 (def nj-tax ((y NewJerseyYear) (tax-year Int) (status fed/FilingStatus) (taxable Money)) Money
   :cite ((law "N.J.S.A." "54A:2-1"))
   (withs (rows (nj-schedule tax-year status)
@@ -31,7 +36,7 @@
     (if (< ti (. y 'tax_table_limit))
         (withs (row-floor (* step (floor-float (/ ti step)))
                 midpoint (+ row-floor (* step 0.5)))
-          (round-dollar (nj-schedule-tax rows midpoint)))
+          (round-dollar (nj-schedule-tax-exact (nj-table-schedule tax-year status) midpoint)))
         (nj-schedule-tax rows ti))))
 
 ; Diagnostics for New Jersey returns.
