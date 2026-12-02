@@ -18,7 +18,9 @@
 //
 // A known_gaps.tsv file beside a jurisdiction's tables lists the probes at
 // which the rules give a different figure from the printed one, while an
-// issue about them is open. Lines starting with # and lines whose first
+// issue about them is open. Where the form lets the filer use a table or a
+// rate schedule and the rules use the schedule, the issue field instead
+// names the source and line that allow it, and the difference stays. Lines starting with # and lines whose first
 // field is "table" (column headings) are skipped. Each other line takes one
 // of two forms, told apart by the number of tab-separated fields.
 //

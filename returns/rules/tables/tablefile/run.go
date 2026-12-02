@@ -42,6 +42,27 @@ func CheckTable(t *testing.T, name string, tab *Table, c *Checker, newFigure New
 	})
 }
 
+// CheckTableMidpoints probes every row of the table for every filing status
+// at one income, the row's middle as mid gives it, and requires the printed
+// figure. It is for a state whose form lets the filer use the table or the
+// rate schedule, and whose rules use the schedule: a table printed from the
+// schedule's tax on each row's middle agrees with the schedule there, and
+// only there.
+func CheckTableMidpoints(t *testing.T, name string, tab *Table, c *Checker, mid func(Row) int64, newFigure NewFigure) {
+	t.Run(name, func(t *testing.T) {
+		for _, status := range tab.Statuses {
+			t.Run(status, func(t *testing.T) {
+				t.Parallel()
+				figure := newFigure(t)
+				for _, r := range tab.Rows {
+					c.Check(t, name, r.AtLeast, mid(r), status, r.Tax[status]*100, figure(t, status, mid(r)))
+				}
+				t.Logf("%d probes", len(tab.Rows))
+			})
+		}
+	})
+}
+
 // CheckSchedule probes the schedule for every filing status at each
 // bracket edge, one dollar either side of it, and the middle of each
 // bracket, from the income from up. want is the test's own calculator of the

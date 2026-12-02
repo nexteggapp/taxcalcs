@@ -159,7 +159,11 @@ func TestTaxTables(t *testing.T) {
 	if n := len(table.Rows); n != 2760 {
 		t.Errorf("tax_table.tsv has %d rows; the printed table has 2,760", n)
 	}
-	tablefile.CheckTable(t, "tax_table.tsv", table, c, newFigure)
+	// Form 760 line 16 lets the filer use the Tax Table or the Tax Rate
+	// Schedule, and the rules use the schedule, so the table is checked at
+	// each row's middle only. The rows run from at_least up to less_than.
+	mid := func(r tablefile.Row) int64 { return (r.AtLeast + r.LessThan) / 2 }
+	tablefile.CheckTableMidpoints(t, "tax_table.tsv", table, c, mid, newFigure)
 
 	rs, err := tablefile.ReadSchedule(filepath.Join(tables, "tax_rate_schedule.tsv"))
 	if err != nil {

@@ -95,7 +95,11 @@ func TestTaxTables(t *testing.T) {
 	if n := len(table.Rows); n != 521 {
 		t.Errorf("tax_table.tsv has %d rows; the printed table has 521", n)
 	}
-	tablefile.CheckTable(t, "tax_table.tsv", table, c, newFigure)
+	// Form 1040ME line 20 lets the filer use the tax table or the tax rate
+	// schedules, and the rules use the schedules, so the table is checked at
+	// each row's middle only. The rows run from at_least up to less_than.
+	mid := func(r tablefile.Row) int64 { return (r.AtLeast + r.LessThan) / 2 }
+	tablefile.CheckTableMidpoints(t, "tax_table.tsv", table, c, mid, newFigure)
 
 	const name = "rate_schedules.tsv"
 	s, err := tablefile.ReadSchedule(filepath.Join(tables, name))
