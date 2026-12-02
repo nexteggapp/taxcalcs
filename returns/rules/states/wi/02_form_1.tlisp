@@ -43,7 +43,7 @@
       (else single))))
 
 ; Form 1 line 12: below $100,000 the Tax Table, which figures the tax on the
-; middle of each $100 row; from $100,000 the Tax Computation Worksheet, which
+; middle of each row; from $100,000 the Tax Computation Worksheet, which
 ; is the rate schedule on taxable income itself. Either is rounded to the
 ; whole dollar.
 (def wi-tax ((y WisconsinYear) (status fed/FilingStatus) (taxable Money)) Money
@@ -51,8 +51,7 @@
   (withs (ti (clamp-zero taxable)
           rows (wi-brackets status))
     (if (< ti (. y 'tax_table_limit))
-        (withs (midpoint (+ (* #usd"100.00" (floor-float (/ ti #usd"100.00"))) #usd"50.00"))
-          (round-dollar (state-bracket-tax rows midpoint false)))
+        (round-dollar (state-bracket-tax rows (state-table-midpoint wi-tax-table-rows-2025 ti) false))
         (round-dollar (state-bracket-tax rows ti false)))))
 
 ; Form 1 line 10a: the number of $700 exemptions, one for each filer no one
