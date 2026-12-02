@@ -213,8 +213,10 @@
     (line 45 "Arizona taxable income: Subtract line 43 from line 42"
           (clamp-zero (- line42 line43))
           :field taxable_income)
+    ; Line 46 is entered in whole dollars, like every amount on the form
+    ; (instructions, page 4).
     (line 46 "Tax: Multiply line 45 by 2.5%"
-          (round-cents (/ (* line45 (int-to-float (. y 'flat_rate_bp))) 10000.0))
+          (round-dollar (/ (* line45 (int-to-float (. y 'flat_rate_bp))) 10000.0))
           :field tax)
     (line 48 "Subtotal of tax" line46 :field tax_before_credits))
 

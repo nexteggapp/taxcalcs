@@ -110,10 +110,10 @@ func prepareAZ(t *testing.T, in *returnsv1.ReturnInputs) (*returnsv1.ArizonaRetu
 // Hand calculation cited to 2025 Form 140 Instructions:
 // - Page 21, Line 43: Single standard deduction = $15,750 (A.R.S. § 43-1041(A)(1)).
 // - Page 21, Line 44: Taxable income = $60,000.00 - $15,750.00 = $44,250.00.
-// - Page 21, Line 45: Tax = 2.5% of $44,250.00 = $1,106.25 (A.R.S. § 43-1011(A)).
-// - Page 22, Line 52: Net tax = $1,106.25.
+// - Page 21, Line 45: Tax = 2.5% of $44,250.00 = $1,106.25, entered as $1,106 (A.R.S. § 43-1011(A)).
+// - Page 22, Line 52: Net tax = $1,106.
 // - Page 22, Line 53 & 59: Withholding = $1,500.00.
-// - Page 22, Line 61 & 79: Overpayment / refund = $1,500.00 - $1,106.25 = $393.75.
+// - Page 22, Line 61 & 79: Overpayment / refund = $1,500 - $1,106 = $394.
 func TestArizonaSingleFiler(t *testing.T) {
 	in := azInputs(returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_SINGLE, 60_000_00, 1_500_00)
 	az, f := prepareAZ(t, in)
@@ -122,11 +122,11 @@ func TestArizonaSingleFiler(t *testing.T) {
 	want(t, "AZ AGI (line 37/42)", f.GetArizonaAdjustedGrossIncome(), 60_000_00)
 	want(t, "AZ standard deduction (line 43)", f.GetDeduction(), 15_750_00)
 	want(t, "AZ taxable income (line 45)", f.GetTaxableIncome(), 44_250_00)
-	want(t, "AZ tax amount (line 46)", f.GetTax(), 1_106_25)
-	want(t, "AZ net tax (line 52)", f.GetTaxAfterCredits(), 1_106_25)
+	want(t, "AZ tax amount (line 46)", f.GetTax(), 1_106_00)
+	want(t, "AZ net tax (line 52)", f.GetTaxAfterCredits(), 1_106_00)
 	want(t, "AZ tax withheld (line 53)", f.GetArizonaTaxWithheld(), 1_500_00)
 	want(t, "AZ total payments (line 59)", f.GetTotalPaymentsAndRefundableCredits(), 1_500_00)
-	want(t, "AZ overpayment (line 61)", f.GetOverpayment(), 393_75)
+	want(t, "AZ overpayment (line 61)", f.GetOverpayment(), 394_00)
 	want(t, "AZ tax due (line 60)", f.GetTaxDue(), 0)
 	complete(t, "AZ", az.GetStatus(), az.GetDiagnostics())
 }
@@ -135,13 +135,13 @@ func TestArizonaSingleFiler(t *testing.T) {
 // Hand calculation cited to 2025 Form 140 Instructions:
 //   - Page 21, Line 43: MFJ standard deduction = $31,500 (A.R.S. § 43-1041(A)(2)).
 //   - Page 21, Line 44: Taxable income = $80,000.00 - $31,500.00 = $48,500.00.
-//   - Page 21, Line 45: Tax = 2.5% of $48,500.00 = $1,212.50 (A.R.S. § 43-1011(A)).
+//   - Page 21, Line 45: Tax = 2.5% of $48,500.00 = $1,212.50, entered as $1,213 (A.R.S. § 43-1011(A)).
 //   - Pages 21-22, Line 49: Dependent Tax Credit Worksheet:
 //     Line 1: 2 dependents under 17 * $100 = $200.00 (A.R.S. § 43-1073.01).
 //     Line 4: AGI $80,000 <= $400,000 MFJ threshold -> full credit $200.00.
-//   - Page 22, Line 52: Net tax = $1,212.50 - $200.00 = $1,012.50.
+//   - Page 22, Line 52: Net tax = $1,213 - $200 = $1,013.
 //   - Page 22, Line 53 & 59: Withholding = $1,000.00.
-//   - Page 22, Line 60 & 80: Tax due = $1,012.50 - $1,000.00 = $12.50.
+//   - Page 22, Line 60 & 80: Tax due = $1,013 - $1,000 = $13.
 func TestArizonaMarriedFilingJointlyWithDependents(t *testing.T) {
 	in := azInputs(
 		returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_MARRIED_FILING_JOINTLY,
@@ -162,11 +162,11 @@ func TestArizonaMarriedFilingJointlyWithDependents(t *testing.T) {
 	want(t, "AZ Federal AGI (line 12)", f.GetFederalAdjustedGrossIncome(), 80_000_00)
 	want(t, "AZ standard deduction (line 43)", f.GetDeduction(), 31_500_00)
 	want(t, "AZ taxable income (line 45)", f.GetTaxableIncome(), 48_500_00)
-	want(t, "AZ tax amount (line 46)", f.GetTax(), 1_212_50)
+	want(t, "AZ tax amount (line 46)", f.GetTax(), 1_213_00)
 	want(t, "AZ nonrefundable credits (line 49)", f.GetDependentTaxCredit(), 200_00)
-	want(t, "AZ net tax (line 52)", f.GetTaxAfterCredits(), 1_012_50)
+	want(t, "AZ net tax (line 52)", f.GetTaxAfterCredits(), 1_013_00)
 	want(t, "AZ withholding (line 53)", f.GetArizonaTaxWithheld(), 1_000_00)
-	want(t, "AZ tax due (line 60)", f.GetTaxDue(), 12_50)
+	want(t, "AZ tax due (line 60)", f.GetTaxDue(), 13_00)
 	want(t, "AZ overpayment (line 61)", f.GetOverpayment(), 0)
 	complete(t, "AZ", az.GetStatus(), az.GetDiagnostics())
 }
@@ -175,15 +175,15 @@ func TestArizonaMarriedFilingJointlyWithDependents(t *testing.T) {
 // Hand calculation cited to 2025 Form 140 Instructions:
 //   - Page 21, Line 43: Head of Household standard deduction = $23,625 (A.R.S. § 43-1041(A)(3)).
 //   - Page 21, Line 44: Taxable income = $55,000.00 - $23,625.00 = $31,375.00.
-//   - Page 21, Line 45: Tax = 2.5% of $31,375.00 = $784.375 -> rounded to cents = $784.38.
+//   - Page 21, Line 45: Tax = 2.5% of $31,375.00 = $784.375, entered as $784.
 //   - Pages 21-22, Line 49: Dependent Tax Credit Worksheet:
 //     Line 1: 1 dependent under 17 * $100 = $100.00.
 //     Line 2: 1 dependent age 17+ * $25 = $25.00.
 //     Line 3: Base credit = $125.00.
 //     Line 4: AGI $55,000 <= $200,000 HOH threshold -> allowable credit = $125.00.
-//   - Page 22, Line 52: Net tax = $784.38 - $125.00 = $659.38.
+//   - Page 22, Line 52: Net tax = $784 - $125 = $659.
 //   - Page 22, Line 53 & 59: Withholding = $800.00.
-//   - Page 22, Line 61 & 79: Overpayment / refund = $800.00 - $659.38 = $140.62.
+//   - Page 22, Line 61 & 79: Overpayment / refund = $800 - $659 = $141.
 func TestArizonaHeadOfHousehold(t *testing.T) {
 	in := azInputs(
 		returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_HEAD_OF_HOUSEHOLD,
@@ -203,10 +203,10 @@ func TestArizonaHeadOfHousehold(t *testing.T) {
 	}
 	want(t, "AZ standard deduction (line 43)", f.GetDeduction(), 23_625_00)
 	want(t, "AZ taxable income (line 45)", f.GetTaxableIncome(), 31_375_00)
-	want(t, "AZ tax amount (line 46)", f.GetTax(), 784_38)
+	want(t, "AZ tax amount (line 46)", f.GetTax(), 784_00)
 	want(t, "AZ nonrefundable credits (line 49)", f.GetDependentTaxCredit(), 125_00)
-	want(t, "AZ net tax (line 52)", f.GetTaxAfterCredits(), 659_38)
-	want(t, "AZ overpayment (line 61)", f.GetOverpayment(), 140_62)
+	want(t, "AZ net tax (line 52)", f.GetTaxAfterCredits(), 659_00)
+	want(t, "AZ overpayment (line 61)", f.GetOverpayment(), 141_00)
 	want(t, "AZ tax due (line 60)", f.GetTaxDue(), 0)
 	complete(t, "AZ", az.GetStatus(), az.GetDiagnostics())
 }
@@ -264,7 +264,7 @@ func TestArizonaDependentFiler(t *testing.T) {
 // Hand calculation cited to 2025 Form 140 Instructions:
 //   - Page 21, Line 43: Single standard deduction = $15,750.
 //   - Page 21, Line 44: Taxable income = $210,000.00 - $15,750.00 = $194,250.00.
-//   - Page 21, Line 45: Tax = 2.5% of $194,250.00 = $4,856.25 (A.R.S. § 43-1011(A)).
+//   - Page 21, Line 45: Tax = 2.5% of $194,250.00 = $4,856.25, entered as $4,856 (A.R.S. § 43-1011(A)).
 //   - Pages 21-22, Line 49: Dependent Tax Credit Worksheet (A.R.S. § 43-1073.01):
 //     Line 1: 1 dependent under 17 = $100.00.
 //     Line 3: Base credit = $100.00.
@@ -273,9 +273,9 @@ func TestArizonaDependentFiler(t *testing.T) {
 //     Reduction factor = 10 * 5% = 50% (0.50).
 //     Remaining factor = 1.0 - 0.50 = 0.50.
 //     Allowable credit = round($100.00 * 0.50) = $50.00.
-//   - Page 22, Line 52: Net tax = $4,856.25 - $50.00 = $4,806.25.
+//   - Page 22, Line 52: Net tax = $4,856 - $50 = $4,806.
 //   - Page 22, Line 53 & 59: Withholding = $6,000.00.
-//   - Page 22, Line 61 & 79: Overpayment / refund = $6,000.00 - $4,806.25 = $1,193.75.
+//   - Page 22, Line 61 & 79: Overpayment / refund = $6,000 - $4,806 = $1,194.
 func TestArizonaHighIncomeCreditPhaseout(t *testing.T) {
 	in := azInputs(
 		returnsv1.FilingStatusElection_FILING_STATUS_ELECTION_SINGLE,
@@ -292,10 +292,10 @@ func TestArizonaHighIncomeCreditPhaseout(t *testing.T) {
 	want(t, "AZ Federal AGI (line 12)", f.GetFederalAdjustedGrossIncome(), 210_000_00)
 	want(t, "AZ standard deduction (line 43)", f.GetDeduction(), 15_750_00)
 	want(t, "AZ taxable income (line 45)", f.GetTaxableIncome(), 194_250_00)
-	want(t, "AZ tax amount (line 46)", f.GetTax(), 4_856_25)
+	want(t, "AZ tax amount (line 46)", f.GetTax(), 4_856_00)
 	want(t, "AZ phased-out credit (line 49)", f.GetDependentTaxCredit(), 50_00)
-	want(t, "AZ net tax (line 52)", f.GetTaxAfterCredits(), 4_806_25)
-	want(t, "AZ overpayment (line 61)", f.GetOverpayment(), 1_193_75)
+	want(t, "AZ net tax (line 52)", f.GetTaxAfterCredits(), 4_806_00)
+	want(t, "AZ overpayment (line 61)", f.GetOverpayment(), 1_194_00)
 	want(t, "AZ tax due (line 60)", f.GetTaxDue(), 0)
 	complete(t, "AZ", az.GetStatus(), az.GetDiagnostics())
 }
