@@ -315,9 +315,8 @@
           (clamp-zero (- line15 line18)) :field taxable_income))
 
   (part "Oregon tax"
-    (bind rows (or-chart tax-year status))
-    (line 20 "Tax from the rate schedules, rounded to whole dollars"
-          (state-bracket-tax rows line19 true) :field tax)
+    (line 20 "Tax from the tax tables under $50,000, or the tax rate charts"
+          (or-tax tax-year status line19) :field tax)
     (line 23 "Total additions to tax; lines 21 and 22 are not computed" #usd"0.00"
           :field total_additions_to_tax)
     (line 24 "Total tax before credits: add lines 20 and 23"
