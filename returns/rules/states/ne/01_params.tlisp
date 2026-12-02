@@ -62,6 +62,62 @@
    (StateBracket #usd"38590.00" #usd"57630.00"      501)
    (StateBracket #usd"57630.00" #usd"9999999999.00" 520)])
 
+; One row of the Tax Calculation Schedule as printed: over floor, the base
+; tax plus rate_bp hundredths of a percent of the excess over floor.
+(defstruct NeScheduleRow
+  (floor Money)
+  (base Money)
+  (rate_bp Int))
+
+; The printed rows for a single or separate filer. The base taxes are the
+; schedule's, rounded to the cent; line 15 adds the rate on the excess to
+; them and rounds once.
+(deffigure ne-schedule-rows-single-2025 (Slice NeScheduleRow) 2025
+  :src ne-dor-tax-calculation-schedule-2025 :at single
+  [(NeScheduleRow #usd"0.00"     #usd"0.00"    246)
+   (NeScheduleRow #usd"4030.00"  #usd"99.14"   351)
+   (NeScheduleRow #usd"24120.00" #usd"804.30"  501)
+   (NeScheduleRow #usd"38870.00" #usd"1543.28" 520)])
+
+; The printed rows for a joint filer or a qualifying surviving spouse.
+(deffigure ne-schedule-rows-joint-2025 (Slice NeScheduleRow) 2025
+  :src ne-dor-tax-calculation-schedule-2025 :at joint
+  [(NeScheduleRow #usd"0.00"     #usd"0.00"    246)
+   (NeScheduleRow #usd"8040.00"  #usd"197.78"  351)
+   (NeScheduleRow #usd"48250.00" #usd"1609.15" 501)
+   (NeScheduleRow #usd"77730.00" #usd"3086.10" 520)])
+
+; The printed rows for a head of household.
+(deffigure ne-schedule-rows-head-of-household-2025 (Slice NeScheduleRow) 2025
+  :src ne-dor-tax-calculation-schedule-2025 :at head-of-household
+  [(NeScheduleRow #usd"0.00"     #usd"0.00"    246)
+   (NeScheduleRow #usd"7510.00"  #usd"184.75"  351)
+   (NeScheduleRow #usd"38590.00" #usd"1275.66" 501)
+   (NeScheduleRow #usd"57630.00" #usd"2229.56" 520)])
+
+; The printed schedule rows for the status.
+(def ne-schedule-rows ((tax-year Int) (status fed/FilingStatus)) (Slice NeScheduleRow)
+  :cite ((law "Neb. Rev. Stat." "77-2715.03"))
+  (cond
+    ((or (is status 'fed/FILING_STATUS_MARRIED_FILING_JOINTLY)
+         (is status 'fed/FILING_STATUS_QUALIFYING_SURVIVING_SPOUSE))
+     ne-schedule-rows-joint-2025)
+    ((is status 'fed/FILING_STATUS_HEAD_OF_HOUSEHOLD) ne-schedule-rows-head-of-household-2025)
+    (else ne-schedule-rows-single-2025)))
+
+; The tax from the schedule as printed: the base of the highest row whose
+; floor the income exceeds, plus its rate on the excess, not rounded. Line 15
+; rounds the sum once.
+(def ne-schedule-tax ((rows (Slice NeScheduleRow)) (taxable Money)) Money
+  :cite ((law "Neb. Rev. Stat." "77-2715.03"))
+  (withs (ti (clamp-zero taxable))
+    (fold (fn ((acc Money) (row NeScheduleRow)) Money
+            (if (or (> ti (. row 'floor)) (is (. row 'floor) #usd"0.00"))
+                (+ (. row 'base) (/ (* (- ti (. row 'floor)) (int-to-float (. row 'rate_bp))) 10000.0))
+                acc))
+          #usd"0.00"
+          rows)))
+
 ; The Tax Calculation Schedule for the status.
 (def ne-schedule ((tax-year Int) (status fed/FilingStatus)) (Slice StateBracket)
   :cite ((law "Neb. Rev. Stat." "77-2715.03"))
